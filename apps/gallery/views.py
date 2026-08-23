@@ -5,6 +5,10 @@ import re
 class GalleryHomeView(TemplateView):
     template_name = "gallery/home.html"
 
+    @staticmethod
+    def fallback_card_code(index):
+        return f"\u0413{index}"
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         periods = []
@@ -20,6 +24,9 @@ class GalleryHomeView(TemplateView):
         if newsreel_albums.exists():
             periods.append({"label": "Кинохроника", "years": "", "albums": newsreel_albums})
             
+        for index, period in enumerate(periods, start=1):
+            period["code"] = (period.get("code") or "").strip() or self.fallback_card_code(index)
+
         ctx["periods"] = periods
         return ctx
 
