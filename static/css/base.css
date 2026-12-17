@@ -1,0 +1,114 @@
+/* ================================================================
+   MUSEUM.CSS — Ленинградский мясокомбинат им. С.М. Кирова
+   Warm grey theme matching макет 2026
+   ================================================================ */
+
+/* ── FONTS ─────────────────────────────────────────────────────── */
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Thin.woff2') format('woff2'); font-weight:100; font-style:normal; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-ThinItalic.woff2') format('woff2'); font-weight:100; font-style:italic; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-ExtraLight.woff2') format('woff2'); font-weight:200; font-style:normal; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-ExtraLightItalic.woff2') format('woff2'); font-weight:200; font-style:italic; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Light.woff2') format('woff2'); font-weight:300; font-style:normal; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-LightItalic.woff2') format('woff2'); font-weight:300; font-style:italic; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Regular.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Italic.woff2') format('woff2'); font-weight:400; font-style:italic; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Medium.woff2') format('woff2'); font-weight:500; font-style:normal; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-MediumItalic.woff2') format('woff2'); font-weight:500; font-style:italic; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-DemiBold.woff2') format('woff2'); font-weight:600; font-style:normal; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-DemiBoldItalic.woff2') format('woff2'); font-weight:600; font-style:italic; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Bold.woff2') format('woff2'); font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-BoldItalic.woff2') format('woff2'); font-weight:700; font-style:italic; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-ExtraBold.woff2') format('woff2'); font-weight:800; font-style:normal; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-ExtraBoldItalic.woff2') format('woff2'); font-weight:800; font-style:italic; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Black.woff2') format('woff2'); font-weight:900; font-style:normal; font-display:swap; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-BlackItalic.woff2') format('woff2'); font-weight:900; font-style:italic; font-display:swap; }
+
+/* ── TOKENS ────────────────────────────────────────────────────── */
+:root {
+  --bg:      #C8C4BB;
+  --bg2:     #B8B4AB;
+  --bg3:     #CECABF;
+  --surface: #D4D0C7;
+  --red:     #CC3333;
+  --red-dark:#9b2318;
+  --text:    #1A1A18;
+  --text2:   #3A3832;
+  --text3:   #6A6660;
+  --border:  rgba(26,26,24,0.18);
+  --font:    'TT Hoves', sans-serif;
+}
+
+/* ── RESET ─────────────────────────────────────────────────────── */
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box; }
+html { background:#1a1815; }
+/* Only the content pane scrolls. The header keeps its natural height. */
+html, html body {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  background:var(--bg); color:var(--text);
+  font-family:var(--font); font-weight:400; font-size:15px; line-height:1.6;
+  display:flex; flex-direction:column;
+}
+*::-webkit-scrollbar { display: none; }
+* { -ms-overflow-style: none; scrollbar-width: none; }
+
+main { flex:1; }
+body:not(.page-home, .page-map) > #main-content {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.news-feed-img:not(.news-feed-img--empty) {
+  width: min(100%, 320px);
+  aspect-ratio: 16 / 9;
+  background: var(--news-cover) center / cover no-repeat;
+}
+.news-card-img { width: 160px; aspect-ratio: 16 / 9; object-fit: cover; }
+a { color:inherit; text-decoration:none; }
+img { display:block; max-width:100%; }
+
+
+@media (max-width: 1000px) {
+  :root {
+    --mobile-page-pad: clamp(16px, 5vw, 30px);
+    --mobile-rule-pad: var(--mobile-page-pad);
+  }
+
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: 0 !important;
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+    background-attachment: scroll !important;
+  }
+
+  img,
+  iframe,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
+  }
+
+  body.page-map .leaflet-container img,
+  body.page-map .leaflet-container canvas,
+  body.page-map .leaflet-container svg {
+    max-width: none !important;
+    max-height: none !important;
+  }
+
+  #main-content {
+    min-width: 0;
+  }
+}

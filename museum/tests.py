@@ -1,5 +1,10 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.forms.models import model_to_dict
 from django.test import Client, TestCase
@@ -15,6 +20,36 @@ from .models import SitePage
 
 
 class PublicContentTests(TestCase):
+    def test_public_styles_and_assets_do_not_depend_on_page_depth(self):
+        for path in ('/', '/fond/funds/', '/map/', '/news/'):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertNotContains(response, 'rel="stylesheet"')
+                self.assertContains(response, '/static/fonts/TTHoves-Bold.woff2')
+                self.assertNotContains(response, "url('../")
+        self.assertContains(self.client.get('/map/'), '/static/vendor/leaflet-1.9.4/images/layers.png')
+        self.assertNotContains(self.client.get('/'), '.archive-plate')
+
+    def test_history_strips_and_editor_background_override(self):
+        response = self.client.get('/history/')
+        strips = response.context['history_strips']
+        self.assertEqual(sum(height for _, height in strips), 8814)
+        for index, _ in strips:
+            for suffix in ('', '-small'):
+                path = f'img/timeline/{index}{suffix}.webp'
+                self.assertTrue((settings.BASE_DIR / 'static' / path).is_file())
+                self.assertContains(response, '/static/' + path)
+        self.assertContains(response, 'loading="lazy"', count=len(strips) - 1)
+        with TemporaryDirectory() as folder, self.settings(MEDIA_ROOT=folder):
+            page = SitePage.objects.get(route='history')
+            source = Path(settings.BASE_DIR) / 'static/img/hero_bg.webp'
+            page.background = SimpleUploadedFile('timeline.webp', source.read_bytes(), 'image/webp')
+            page.save()
+            custom = self.client.get('/history/')
+            self.assertContains(custom, page.background.url)
+            self.assertNotContains(custom, '/static/img/timeline/')
+            self.assertContains(custom, page.history_ratio)
+
     def test_public_pages_do_not_block_navigation_with_an_overlay(self):
         self.assertNotContains(self.client.get('/'), 'page-transition-loader')
 
@@ -176,13 +211,13 @@ class EditorTests(TestCase):
         self.assertEqual(len(single), len(multiple))
 
     def test_custom_menu_respects_editor_order_and_long_captions(self):
-        self.assertNotContains(self.visitor.get('/'), 'site-nav--flex')
+        self.assertContains(self.visitor.get('/'), '<nav class="site-nav"')
         page = SitePage.objects.get(route='about:page')
         page.order = 1
         page.menu_label = 'О музее и его сотрудниках'
         page.save()
         response = self.visitor.get('/')
-        self.assertContains(response, 'site-nav--flex')
+        self.assertContains(response, '<nav class="site-nav site-nav--flex"')
         self.assertEqual(response.context['site_menu'][0].caption, page.menu_label)
         self.assertContains(response, page.menu_label)
 

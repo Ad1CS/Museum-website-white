@@ -15,6 +15,9 @@ body.page {
 body.page--fond     { background-image: url('../img/bg/fond.webp'); }
 body.page--gallery  { background-image: url('../img/bg/gallery.webp'); }
 body.page--library  { background-image: url('../img/bg/library.webp'); }
+@media (max-width: 1000px) {
+  body.page--library { background-image: url('../img/bg/library-small.webp'); }
+}
 body.page--about    { background-image: url('../img/bg/about.webp'); }
 body.page--404      { background-image: url('../img/bg/404.webp'); }
 body.page--buildings { background-image: url('../img/bg/buildings.webp'); }

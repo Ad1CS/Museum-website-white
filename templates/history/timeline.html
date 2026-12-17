@@ -1,5 +1,6 @@
 {% extends "base/base.html" %}
 {% load static %}
+{% block page_css %}{% endblock %}
 
 {% block title %}{{ sections.history.title }}{% endblock %}
 {% block section_name %}{{ sections.history.menu_label|default:sections.history.title }}{% endblock %}
@@ -8,7 +9,17 @@
 {% block body_class %}class="page-history"{% endblock %}
 {% block content %}
 <div class="history-page-shell">
-<div class="history-page-bg" aria-hidden="true"></div>
+<div class="history-page-bg" aria-hidden="true" data-overview="{% if sections.history.background %}{{ sections.history.background.url }}{% else %}{% static 'img/bg/history.webp' %}{% endif %}">
+  {% if not sections.history.background %}
+    {% for index, height in history_strips %}
+    <picture>
+      <source media="(max-width: 700px)" srcset="{% static 'img/timeline/' %}{{ index }}-small.webp">
+      <img src="{% static 'img/timeline/' %}{{ index }}.webp" width="1400" height="{{ height }}" alt=""
+           {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
+    </picture>
+    {% endfor %}
+  {% endif %}
+</div>
 <div class="history-text-layer">
   {% for block in history_text_blocks %}
   <div class="history-text-block" data-block-id="{{ block.pk|stringformat:'d' }}"
@@ -19,13 +30,25 @@
 {% endblock %}
 
 {% block extra_head %}
-<link rel="preload" href="{% if sections.history.background %}{{ sections.history.background.url }}{% else %}{% static 'img/bg/history.webp' %}{% endif %}" as="image" fetchpriority="high">
+{% if sections.history.background %}
+<link rel="preload" href="{{ sections.history.background.url }}" as="image" fetchpriority="high">
+{% else %}
+<link rel="preload" href="{% static 'img/timeline/0-small.webp' %}" media="(max-width: 700px)" as="image" fetchpriority="high">
+<link rel="preload" href="{% static 'img/timeline/0.webp' %}" media="(width > 700px)" as="image" fetchpriority="high">
+{% endif %}
 <style>
 /* Paint the same strip of art behind the menu. The editor and the public
    timeline both keep the origin of the artwork at the top of the viewport. */
-.page-history {
-  --history-image: url('{% if sections.history.background %}{{ sections.history.background.url }}{% else %}{% static 'img/bg/history.webp' %}{% endif %}');
+{% if sections.history.background %}
+.page-history { --history-image: url('{{ sections.history.background.url }}'); }
+.history-page-bg { background: var(--history-image) center top / 100% auto no-repeat; }
+{% else %}
+.page-history { --history-image: url('{% static "img/timeline/0.webp" %}'); }
+@media (max-width: 700px) {
+  .page-history { --history-image: url('{% static "img/timeline/0-small.webp" %}'); }
 }
+.history-page-bg picture, .history-page-bg img { display: block; width: 100%; height: auto; }
+{% endif %}
 .page-history .site-header {
   position: absolute;
   inset: 0 0 auto;
@@ -41,7 +64,6 @@
 .history-page-bg {
   position: absolute;
   inset: 0;
-  background: var(--history-image) center top / 100% auto no-repeat;
   pointer-events: none;
 }
 

@@ -1,44 +1,5 @@
-/* Site-wide mobile polish. Loaded last; desktop layouts are untouched. */
-
+/* Responsive rules for the archive, news and map. */
 @media (max-width: 1000px) {
-  :root {
-    --mobile-page-pad: clamp(16px, 5vw, 30px);
-    --mobile-rule-pad: var(--mobile-page-pad);
-  }
-
-  html,
-  body {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: hidden;
-  }
-
-  body {
-    padding-bottom: 0 !important;
-    text-size-adjust: 100%;
-    -webkit-text-size-adjust: 100%;
-    background-attachment: scroll !important;
-  }
-
-  img,
-  iframe,
-  video,
-  canvas,
-  svg {
-    max-width: 100%;
-  }
-
-  body.page-map .leaflet-container img,
-  body.page-map .leaflet-container canvas,
-  body.page-map .leaflet-container svg {
-    max-width: none !important;
-    max-height: none !important;
-  }
-
-  #main-content {
-    min-width: 0;
-  }
-
   .page-container {
     width: 100%;
     padding: 22px var(--mobile-page-pad) 64px !important;

@@ -117,7 +117,10 @@ window.initHistoryEditor = function (stage, frame) {
     const doc = frame.contentDocument;
     layer = doc.querySelector('.history-text-layer');
     if (!layer) return;
-    map.style.backgroundImage = frame.contentWindow.getComputedStyle(doc.querySelector('.history-page-bg')).backgroundImage;
+    const background = doc.querySelector('.history-page-bg');
+    map.style.backgroundImage = background.dataset.overview
+      ? 'url("' + background.dataset.overview + '")'
+      : frame.contentWindow.getComputedStyle(background).backgroundImage;
     block = Array.from(layer.children).find(el => el.dataset.blockId === editor.dataset.block);
     // New and unpublished blocks exist only in this editor's browser.
     if (!block) {

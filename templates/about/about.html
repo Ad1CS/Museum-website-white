@@ -17,8 +17,8 @@
     {% if page.contact_email %}<p>{{ copy.email }} <a href="mailto:{{ page.contact_email }}">{{ page.contact_email }}</a></p>{% endif %}
     {% if page.contact_phone %}<p><a href="tel:{{ page.contact_phone }}">{{ page.contact_phone }}</a></p>{% endif %}
     {% if page.contact_address %}<p>{{ page.contact_address }}</p>{% endif %}
-    {% if page.vk_url %}<p>{{ copy.vk }} <a href="{{ page.vk_url }}" target="_blank" rel="noopener">{{ page.vk_url }}</a></p>{% endif %}
-    {% if page.telegram_url %}<p>{{ copy.telegram }} <a href="{{ page.telegram_url }}" target="_blank" rel="noopener">{{ page.telegram_url }}</a></p>{% endif %}
+    {% if page.vk_url %}<p><a href="{{ page.vk_url }}" target="_blank" rel="noopener">{{ copy.vk }} {{ page.vk_url }}</a></p>{% endif %}
+    {% if page.telegram_url %}<p><a href="{{ page.telegram_url }}" target="_blank" rel="noopener">{{ copy.telegram }} {{ page.telegram_url }}</a></p>{% endif %}
     {% if page.youtube_url %}<p><a href="{{ page.youtube_url }}" target="_blank" rel="noopener">YouTube</a></p>{% endif %}
   </div>
   <p class="about__footer">{{ copy.footer }} {% now "Y" %}</p>

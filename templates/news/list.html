@@ -1,5 +1,8 @@
 {% extends "base/base.html" %}
-{% load thumbnails %}
+{% load thumbnails styles %}
+{% block page_css %}{% inline_css "mobile" %}
+.site-header { background-color: rgba(32, 30, 27, .78); }
+{% endblock %}
 {% block body_class %}{% if sections.news.background %} style="background-image:url('{{ sections.news.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
 {% block section_name %}{{ sections.news.title }} >>>{% endblock %}
 {% block title %}{{ sections.news.title }}{% endblock %}

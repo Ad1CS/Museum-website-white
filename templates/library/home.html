@@ -5,7 +5,10 @@
 {% block title %}{{ sections.library.title }}{% endblock %}
 {% block meta_description %}{{ sections.library.description }}{% endblock %}
 {% block extra_head %}
-{% if sections.library.background %}<link rel="preload" href="{{ sections.library.background.url }}" as="image">{% else %}<link rel="preload" href="{% static 'img/bg/library.webp' %}" as="image" type="image/webp" fetchpriority="high">{% endif %}
+{% if sections.library.background %}<link rel="preload" href="{{ sections.library.background.url }}" as="image">{% else %}
+<link rel="preload" href="{% static 'img/bg/library-small.webp' %}" media="(max-width: 1000px)" as="image" fetchpriority="high">
+<link rel="preload" href="{% static 'img/bg/library.webp' %}" media="(width > 1000px)" as="image" fetchpriority="high">
+{% endif %}
 {% endblock %}
 
 {% block header_search %}

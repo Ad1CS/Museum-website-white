@@ -1,5 +1,7 @@
 {% extends "base/base.html" %}
-{% load static thumbnails %}
+{% load static thumbnails styles %}
+{% block layout_css %}{% inline_css "home" %}{% endblock %}
+{% block page_css %}{% endblock %}
 {% block body_class %}class="page-home"{% endblock %}
 {% block extra_head %}
 {% if home_background_urls %}
@@ -122,7 +124,13 @@ document.addEventListener('DOMContentLoaded', function () {
 <div class="home-hero-inner">
   <div class="hero-title">{{ copy.plant|linebreaksbr }}</div>
   <div class="hero-right">
-    <div class="hero-icon"><img src="{% if sections.home.logo %}{{ sections.home.logo.url }}{% else %}{% static 'img/logo2x.webp' %}?v=2{% endif %}" alt="Логотип музея"></div>
+    <div class="hero-icon">
+      {% if sections.home.logo %}
+      <img src="{{ sections.home.logo|thumbnail:'480x1' }}" srcset="{{ sections.home.logo|thumbnail:'168x1' }} 168w, {{ sections.home.logo|thumbnail:'480x1' }} 480w" sizes="(max-width: 760px) 15vw, 240px" alt="Логотип музея">
+      {% else %}
+      <img src="{% static 'img/logo2x.webp' %}?v=2" srcset="{% static 'img/logo-small.webp' %} 168w, {% static 'img/logo2x.webp' %}?v=2 480w" sizes="(max-width: 760px) 15vw, 240px" width="480" height="512" alt="Логотип музея">
+      {% endif %}
+    </div>
     <div class="hero-subtitle">
       {% for line in copy.museum.splitlines %}<span class="{% if forloop.first or forloop.last %}hs-big{% else %}hs-sm{% endif %}">{{ line }}</span>{% if not forloop.last %}<br>{% endif %}{% endfor %}
     </div>

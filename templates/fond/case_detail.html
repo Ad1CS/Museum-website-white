@@ -1,5 +1,7 @@
 {% extends "base/base.html" %}
-{% load static thumbnails %}
+{% load static thumbnails styles %}
+{% block layout_css %}{% inline_css "museum" %}{% endblock %}
+{% block page_css %}{% inline_css "mobile" %}{% endblock %}
 
 {% block body_class %}class="page-fond-dark"{% if sections.fond.background %} style="background-image:url('{{ sections.fond.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
 

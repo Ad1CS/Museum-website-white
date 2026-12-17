@@ -1,5 +1,6 @@
 {% extends "base/base.html" %}
-{% load static l10n thumbnails %}
+{% load static l10n thumbnails styles %}
+{% block page_css %}{% inline_css "mobile" %}{% endblock %}
 
 {% block body_class %}class="page-map"{% endblock %}
 
@@ -12,11 +13,14 @@
 {% block extra_head %}
 {% if map_years %}
 <link rel="preload" as="image" href="{{ map_years.0.image_url }}" fetchpriority="high">
-<link rel="stylesheet" href="{% static 'vendor/leaflet-1.9.4/leaflet.css' %}"/>
+<style>{% inline_css "leaflet" %}</style>
 <script src="{% static 'vendor/leaflet-1.9.4/leaflet.js' %}" defer></script>
 {% endif %}
 <style>
 /* Fullscreen background map layout */
+body.page-map { background-color: #292825; }
+.lightbox-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 3000; align-items: center; justify-content: center; }
+.lightbox-overlay.open { display: flex; }
 #main-content {
   position: fixed; top: 0; left: 0; right: 0; bottom: 0;
   z-index: 1;

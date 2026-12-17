@@ -65,6 +65,12 @@ class HistoryTimelineView(TemplateView):
         if isinstance(preview, HistoryTextBlock):
             blocks |= HistoryTextBlock.objects.filter(pk=preview.pk)
         ctx['history_text_blocks'] = list(blocks.order_by('order', 'id'))
+        # The bundled timeline is 1400 x 8814. Keep exact proportions so
+        # percentage coordinates in the visual editor still match every strip.
+        ctx['history_strips'] = [
+            (index, min(1050, 8814 - y))
+            for index, y in enumerate(range(0, 8814, 1050))
+        ]
         return ctx
 
 

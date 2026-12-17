@@ -1,5 +1,7 @@
 {% extends "base/base.html" %}
-{% load static %}
+{% load static styles %}
+{% block layout_css %}{% if not personal_owner %}{% inline_css "museum" %}{% endif %}{% endblock %}
+{% block page_css %}{% if personal_owner %}{{ block.super }}{% else %}{% inline_css "mobile" %}{% endif %}{% endblock %}
 
 {% block body_class %}class="{% if personal_owner %}page page--fond page--screen{% else %}page-fond-dark{% endif %}"{% if sections.fond.background %} style="background-image:url('{{ sections.fond.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
 {% block section_name %}
