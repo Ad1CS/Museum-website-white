@@ -6,9 +6,8 @@
 <title>{% block title %}{{ sections.home.title }}{% endblock %}{% block title_suffix %} - {{ copy.site_name }}{% endblock %}</title>
 <meta name="description" content="{% block meta_description %}{{ sections.home.description }}{% endblock %}">
 <link rel="canonical" href="{{ SEO_CANONICAL_URL }}{{ request.path }}">
-<link rel="icon" type="image/x-icon" href="{% static "img/favicon.ico" %}">
-<link rel="icon" type="image/png" href="{% static "img/favicon.png" %}?v=2">
-<link rel="preload" href="{% static "fonts/TTHoves-Bold.woff2" %}" as="font" type="font/woff2" crossorigin>
+<link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon-48.png' %}">
+<link rel="preload" href="{% static "fonts/TTHoves-Bold-core.woff2" %}" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#C8C4BB">
 <style>{% inline_css "base" %}
 {% block layout_css %}{% endblock %}</style>
@@ -43,7 +42,6 @@
 
 {% block footer %}{% endblock %}
 
-<script src="{% static "js/museum.js" %}?v=3.11" defer></script>
 {% block extra_scripts %}{% endblock %}
 </body>
 </html>

@@ -20,6 +20,27 @@ from .models import SitePage
 
 
 class PublicContentTests(TestCase):
+    def test_carousel_script_loads_only_when_there_are_public_cards(self):
+        item = FondItem.objects.create(title='Фотография', published=False)
+        self.assertNotContains(self.client.get('/'), '/static/js/museum.js')
+        item.published = True
+        item.save()
+        home = self.client.get('/')
+        self.assertContains(home, 'id="recent-carousel"')
+        self.assertContains(home, '/static/js/museum.js', count=1)
+        self.assertNotContains(self.client.get('/staff/'), '/static/js/museum.js')
+
+    def test_public_font_and_icon_requests(self):
+        page = self.client.get('/')
+        self.assertContains(page, 'rel="icon"', count=1)
+        self.assertContains(page, 'rel="preload" href="/static/fonts/TTHoves-Bold-core.woff2"')
+        for name in ('Regular', 'LightItalic', 'Medium', 'DemiBold', 'Bold', 'ExtraBold'):
+            with self.subTest(name=name):
+                for suffix in ('', '-core'):
+                    path = f'fonts/TTHoves-{name}{suffix}.woff2'
+                    self.assertContains(page, '/static/' + path)
+                    self.assertTrue((settings.BASE_DIR / 'static' / path).is_file())
+
     def test_public_styles_and_assets_do_not_depend_on_page_depth(self):
         for path in ('/', '/fond/funds/', '/map/', '/news/'):
             with self.subTest(path=path):

@@ -2,6 +2,9 @@
 {% load static thumbnails styles %}
 {% block layout_css %}{% inline_css "home" %}{% endblock %}
 {% block page_css %}{% endblock %}
+{% block extra_scripts %}
+{% if recent_items %}<script src="{% static 'js/museum.js' %}?v=3.12" defer></script>{% endif %}
+{% endblock %}
 {% block body_class %}class="page-home"{% endblock %}
 {% block extra_head %}
 {% if home_background_urls %}
