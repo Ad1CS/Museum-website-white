@@ -1,297 +1,43 @@
 {% extends "base/base.html" %}
-{% load static %}
+{% load static thumbnails %}
 
-{% block body_class %}class="page-staff-member"{% endblock %}
+{% block body_class %}class="page page--person" style="background-image: url('{{ background_url }}')"{% endblock %}
 {% block title %}{{ member.full_name }}{% endblock %}
 {% block meta_description %}{{ member.biography|striptags|truncatechars:155|default:member.full_name }}{% endblock %}
 
-{% block section_name %}<span class="staff-member-path">отдел кадров &gt;&gt;&gt; профиль сотрудника</span>{% endblock %}
+{% block section_name %}<a href="{% url 'staff:list' %}">{{ sections.staff.menu_label|default:sections.staff.title }}</a> &gt;&gt;&gt; <span class="breadcrumb-name">{{ member.full_name }}</span>{% endblock %}
 
 {% block header_search %}
-<form class="header-search" action="{% url 'staff:list' %}" method="get" role="search">
-  <input type="text" name="q" placeholder="поиск &gt;&gt;&gt;" aria-label="Поиск по сотрудникам">
+<form class="site-search" action="{% url 'staff:list' %}" method="get" role="search">
+  <input type="text" name="q" placeholder="{{ copy.search }}" aria-label="Поиск по сотрудникам">
 </form>
 {% endblock %}
 
 {% block extra_head %}
-<link rel="preload" href="{% static 'fond/fondBG.webp' %}?v=2" as="image" type="image/webp" fetchpriority="high">
-<style>
-body.page-staff-member {
-  min-height: 100vh;
-  background: #4a4a49 url('{% static "fond/fondBG.webp" %}?v=2') center top / cover no-repeat !important;
-  color: #fff;
-}
-
-body.page-staff-member::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: rgba(0,0,0,0.06);
-  pointer-events: none;
-}
-
-body.page-staff-member #header {
-  background: transparent !important;
-  border: 0 !important;
-}
-
-body.page-staff-member #header .header-search-row {
-  height: 66px !important;
-  min-height: 66px !important;
-  padding-top: 18px !important;
-  padding-bottom: 0 !important;
-  align-items: flex-start;
-}
-
-body.page-staff-member #header .optic-line {
-  width: calc(100% - 200px) !important;
-  margin: 0 100px;
-  background: rgba(255,255,255,0.58) !important;
-}
-
-body.page-staff-member .main-nav a.active {
-  color: #e69291 !important;
-}
-
-body.page-staff-member .header-section-name {
-  max-width: none !important;
-  opacity: 1 !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
-}
-
-body.page-staff-member .header-search input {
-  width: 170px !important;
-  border: 0 !important;
-  color: rgba(255,255,255,0.95) !important;
-  text-align: left;
-  font-size: 16px !important;
-  font-style: italic;
-}
-
-body.page-staff-member .header-search input::placeholder {
-  color: rgba(255,255,255,0.95) !important;
-  opacity: 1;
-}
-
-.staff-member-path {
-  font-size: 16px;
-  font-style: italic;
-  font-weight: 300;
-  line-height: 1;
-  color: rgba(255,255,255,0.84);
-  text-transform: lowercase;
-}
-
-#main-content {
-  position: relative;
-  z-index: 2;
-}
-
-.staff-member-page {
-  min-height: calc(100vh - 151px);
-  padding: 78px 100px 31px;
-  display: flex;
-  flex-direction: column;
-}
-
-.staff-member-shell {
-  width: 100%;
-  max-width: 1508px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: minmax(360px, 585px) minmax(520px, 810px);
-  column-gap: 113px;
-  align-items: start;
-}
-
-.staff-member-left {
-  text-align: center;
-  padding-top: 2px;
-}
-
-.staff-member-name {
-  margin: 0;
-  color: #fff;
-  font-size: 44px;
-  font-style: italic;
-  font-weight: 300;
-  line-height: 1.58;
-  letter-spacing: 0;
-  text-shadow: 0 2px 8px rgba(0,0,0,0.25);
-}
-
-.staff-member-name span {
-  display: block;
-}
-
-.staff-member-life {
-  margin-top: 10px;
-  color: rgba(255,255,255,0.94);
-  font-size: 28px;
-  font-style: italic;
-  font-weight: 300;
-  line-height: 1.2;
-}
-
-.staff-member-fund-link {
-  display: inline-block;
-  margin-top: 23px;
-  color: rgba(255,255,255,0.94);
-  border-bottom: 1px solid rgba(255,255,255,0.82);
-  font-size: 15px;
-  font-style: italic;
-  font-weight: 300;
-  line-height: 1.2;
-  transition: color 0.2s, border-color 0.2s;
-}
-
-.staff-member-fund-link:hover {
-  color: #fff;
-  border-color: #fff;
-}
-
-.staff-member-positions {
-  width: 100%;
-  max-width: 548px;
-  margin: 99px auto 0;
-  text-align: left;
-}
-
-.staff-member-position {
-  display: flex;
-  gap: 4px;
-  align-items: baseline;
-  margin-bottom: 21px;
-  color: rgba(255,255,255,0.96);
-  font-size: 15px;
-  font-style: italic;
-  line-height: 1.2;
-}
-
-.staff-member-position-period {
-  flex: 0 0 auto;
-  font-weight: 300;
-}
-
-.staff-member-position-title {
-  font-weight: 800;
-}
-
-.staff-member-bio {
-  padding-top: 18px;
-  color: rgba(255,255,255,0.94);
-  font-size: 16px;
-  font-style: italic;
-  font-weight: 600;
-  line-height: 2.02;
-  text-align: center;
-  text-shadow: 0 2px 8px rgba(0,0,0,0.20);
-}
-
-.staff-member-bio p {
-  margin: 0 0 17px;
-}
-
-.staff-member-bio p:last-child {
-  margin-bottom: 0;
-}
-
-.staff-member-rule {
-  width: 100%;
-  max-width: 1718px;
-  height: 1px;
-  margin: auto auto 0;
-  background: rgba(255,255,255,0.64);
-}
-
-footer#site-footer {
-  display: none !important;
-}
-
-@media (max-width: 1100px) {
-  .staff-member-page {
-    padding: 54px 40px 28px;
-  }
-
-  .staff-member-shell {
-    grid-template-columns: 1fr;
-    row-gap: 42px;
-  }
-
-  .staff-member-name {
-    font-size: 36px;
-  }
-
-  .staff-member-positions {
-    margin-top: 52px;
-  }
-
-  .staff-member-bio {
-    font-size: 15px;
-    line-height: 1.8;
-  }
-}
-
-@media (max-width: 600px) {
-  .staff-member-page {
-    padding: 38px 20px 24px;
-  }
-
-  .staff-member-name {
-    font-size: 30px;
-  }
-
-  .staff-member-life {
-    font-size: 22px;
-  }
-
-  .staff-member-position {
-    flex-direction: column;
-    gap: 2px;
-    font-size: 14px;
-  }
-}
-</style>
+<link rel="preload" href="{{ background_url }}" as="image" fetchpriority="high">
 {% endblock %}
 
 {% block content %}
-<section class="staff-member-page">
-  <div class="staff-member-shell">
-    <div class="staff-member-left">
-      <h1 class="staff-member-name">
-        <span>{{ member.last_name }}</span>
-        <span>{{ member.first_name }}{% if member.patronymic %} {{ member.patronymic }}{% endif %}</span>
-      </h1>
-
-      {% if member.life_display %}
-        <div class="staff-member-life">{{ member.life_display }}</div>
-      {% endif %}
-
-      {% if member.personal_fund %}
-        <a href="{{ member.personal_fund.get_absolute_url }}" class="staff-member-fund-link">Нажмите, чтобы войти в личный фонд</a>
-      {% endif %}
-
-      {% if member.positions %}
-        <div class="staff-member-positions">
-          {% for position in member.positions %}
-            <div class="staff-member-position">
-              {% if position.period %}<span class="staff-member-position-period">{{ position.period }} -</span>{% endif %}
-              <span class="staff-member-position-title">{{ position.title }}{% if position.department %} {{ position.department }}{% endif %}</span>
-            </div>
-          {% endfor %}
-        </div>
-      {% endif %}
-    </div>
-
-    <article class="staff-member-bio">
-      {% if member.biography %}
-        {{ member.biography|linebreaks }}
-      {% endif %}
-    </article>
+<section class="person" aria-label="{{ copy.staff_card }}">
+  <div class="person__side">
+    {% if member.photo %}<img class="person__portrait" src="{{ member.photo|thumbnail:'600x720' }}" alt="{{ member.full_name }}">{% endif %}
+    <h1 class="person__name">
+      <span>{{ member.last_name }}</span>
+      <span>{{ member.first_name }}{% if member.patronymic %} {{ member.patronymic }}{% endif %}</span>
+    </h1>
+    {% if member.life_display %}<p class="person__life">{% with life=member.life_display %}{% if life|slice:":4" == "род." %}род. {{ life|slice:"4:" }}{% else %}{{ life }}{% endif %}{% endwith %}</p>{% endif %}
+    {% if member.personal_fund %}
+    <a href="{{ member.personal_fund.get_absolute_url }}" class="person__fund">{{ copy.staff_fund }}</a>
+    {% endif %}
+    {% if member.positions %}
+    <ul class="person__positions">
+      {% for position in member.positions %}
+      <li>{% if position.period %}{{ position.period }}{% if position.title or position.department %} - {% endif %}{% endif %}<b>{{ position.title }}{% if position.department %} {{ position.department }}{% endif %}</b></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
   </div>
-
-  <div class="staff-member-rule"></div>
+  <div class="person__bio">{% if member.biography %}{{ member.biography|linebreaks }}{% else %}<p>{{ copy.no_bio }}</p>{% endif %}</div>
 </section>
+<div class="page-bottom-rule page-bottom-rule--person"></div>
 {% endblock %}

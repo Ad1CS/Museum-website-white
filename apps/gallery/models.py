@@ -1,4 +1,4 @@
-﻿from django.db import models
+from django.db import models
 from django.urls import reverse
 
 class GalleryPeriod(models.Model):
@@ -58,7 +58,11 @@ class Album(models.Model):
         prefix = ""
         if self.card_photos_count is not None:
             prefix = f"{self.card_photos_count} фотографий, "
-        return f"{prefix}предметов: {self.media.count()}"
+        # media_total is annotated by list views to avoid a COUNT query per album.
+        total = getattr(self, "media_total", None)
+        if total is None:
+            total = self.media.count()
+        return f"{prefix}предметов: {total}"
 
 class Media(models.Model):
     album      = models.ForeignKey(Album, on_delete=models.CASCADE,

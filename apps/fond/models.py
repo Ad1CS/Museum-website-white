@@ -11,12 +11,31 @@ class ItemType(models.TextChoices):
 
 
 class Period(models.TextChoices):
-    P1880 = '1880-1931', '1880–1931'
-    P1931 = '1931-1941', '1931–1941'
-    P1941 = '1941-1945', '1941–1945'
-    P1945 = '1945-1991', '1945–1991'
-    P1991 = '1991-2007', '1991–2007'
-    P2007 = '2007-now', '2007–н.д.'
+    P1880 = '1880-1931', '1880-1931'
+    P1931 = '1931-1941', '1931-1941'
+    P1941 = '1941-1945', '1941-1945'
+    P1945 = '1945-1991', '1945-1991'
+    P1991 = '1991-2007', '1991-2007'
+    P2007 = '2007-now', '2007-н.д.'
+
+
+class FundPeriod(models.Model):
+    value = models.SlugField('Код в ссылке', primary_key=True, max_length=20,
+                             help_text='Например, 1931-1941. После сохранения код фиксируется.')
+    label = models.CharField('Название', max_length=160)
+    years = models.CharField('Годы', max_length=50)
+    order = models.PositiveIntegerField('Порядок', default=100)
+
+    class Meta:
+        ordering = ['order', 'value']
+        verbose_name = 'Период фонда'
+        verbose_name_plural = 'Периоды фонда'
+
+    def __str__(self):
+        return f'{self.years} · {self.label}'
+
+    def get_absolute_url(self):
+        return reverse('fond:catalog')
 
 
 class FundCategory(models.TextChoices):
@@ -61,8 +80,9 @@ FOND_ITEM_DETAIL_TEXT_DEFAULTS = [
 class Fund(models.Model):
     """Museum fund (фонд)."""
     category = models.CharField('Категория', max_length=20, choices=FundCategory.choices, default=FundCategory.DOCUMENTS)
-    period = models.CharField('Исторический период', max_length=20, choices=Period.choices, blank=True,
-                              help_text='Для личных фондов можно оставить пустым.')
+    period = models.ForeignKey(FundPeriod, verbose_name='Исторический период', db_column='period',
+                               on_delete=models.PROTECT, null=True, blank=True,
+                               help_text='Для личных фондов можно оставить пустым.')
     code = models.CharField('Номер фонда', max_length=20, unique=True)
     name = models.CharField('Название фонда', max_length=500)
     description = models.TextField('Описание', blank=True)
@@ -87,7 +107,7 @@ class Fund(models.Model):
         ordering = ['code']
 
     def __str__(self):
-        return f'{self.code} — {self.name}'
+        return f'{self.code} - {self.name}'
 
     def get_absolute_url(self):
         return reverse('fond:fund_detail', args=[self.pk])
@@ -105,10 +125,10 @@ class Fund(models.Model):
     @property
     def dates_display(self):
         if self.date_start and self.date_end:
-            return f'{self.date_start}–{self.date_end}'
+            return f'{self.date_start}-{self.date_end}'
         if self.date_start:
-            return f'{self.date_start}–н/в'
-        return '—'
+            return f'{self.date_start}-н/в'
+        return '-'
 
 
 class Inventory(models.Model):
@@ -125,7 +145,7 @@ class Inventory(models.Model):
         unique_together = ['fund', 'number']
 
     def __str__(self):
-        return f'Оп.{self.number} — {self.name}'
+        return f'Оп.{self.number} - {self.name}'
 
 
 class ArchiveCase(models.Model):
@@ -144,7 +164,7 @@ class ArchiveCase(models.Model):
         ordering = ['inventory', 'number']
 
     def __str__(self):
-        return f'Д.{self.number} — {self.title}'
+        return f'Д.{self.number} - {self.title}'
 
     def get_absolute_url(self):
         return reverse('fond:case_detail', args=[self.pk])
@@ -155,7 +175,8 @@ class FondItem(models.Model):
     title = models.CharField('Название', max_length=500)
     description = models.TextField('Описание', blank=True)
     item_type = models.CharField('Тип', max_length=20, choices=ItemType.choices, default=ItemType.OBJECT)
-    period = models.CharField('Период', max_length=20, choices=Period.choices, blank=True)
+    period = models.ForeignKey(FundPeriod, verbose_name='Период', db_column='period',
+                               on_delete=models.PROTECT, null=True, blank=True)
     display_layout = models.CharField('Макет карточки', max_length=20, choices=FondItemLayout.choices,
                                       default=FondItemLayout.STANDARD)
 
@@ -211,7 +232,7 @@ class FondItem(models.Model):
     image      = models.ImageField('Фотография', upload_to='fond/items/', blank=True, null=True)
     back_image = models.ImageField('Оборотная сторона (для открыток)', upload_to='fond/items/', blank=True, null=True)
     video_file = models.FileField('Видеофайл', upload_to='fond/videos/', blank=True, null=True,
-                                  help_text='MP4, WebM — загрузить файл')
+                                  help_text='MP4, WebM - загрузить файл')
     video_url  = models.URLField('Ссылка на видео (YouTube/Vimeo)', blank=True,
                                  help_text='Вставьте ссылку вместо загрузки файла')
 
@@ -255,6 +276,9 @@ class FondItem(models.Model):
     @property
     def display_year(self):
         return self.year or self.creation_date_text or self.get_period_display()
+
+    def get_period_display(self):
+        return self.period.years if self.period_id else ''
 
     @property
     def metadata_rows(self):
@@ -326,9 +350,9 @@ class FondItem(models.Model):
         ]
 
     def detail_text_rows_for_page(self):
-        rows = list(self.detail_text_rows.filter(visible=True).order_by('order', 'pk'))
+        rows = list(self.detail_text_rows.order_by('order', 'pk'))
         if rows:
-            return rows
+            return [row for row in rows if row.visible]
         return self.default_detail_text_rows()
 
     def create_default_detail_text_rows(self, empty_values=False):

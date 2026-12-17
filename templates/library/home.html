@@ -1,135 +1,35 @@
 {% extends "base/base.html" %}
 {% load static %}
-{% block body_class %}class="library-home-page"{% endblock %}
-{% block section_name %}библиотека >>>{% endblock %}
-{% block title %}Библиотека{% endblock %}
-{% block meta_description %}Library of the digital museum of the Leningrad Meat Processing Plant named after S.M. Kirov: publications, documents, periodicals, and collection materials.{% endblock %}
-
+{% block body_class %}class="page page--library page--screen"{% if sections.library.background %} style="background-image:url('{{ sections.library.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
+{% block section_name %}<span>{{ sections.library.menu_label|default:sections.library.title }}</span>{% endblock %}
+{% block title %}{{ sections.library.title }}{% endblock %}
+{% block meta_description %}{{ sections.library.description }}{% endblock %}
 {% block extra_head %}
-<link rel="preload" href="{% static 'img/library_bg.webp' %}?v=2" as="image" type="image/webp" fetchpriority="high">
-<style>
-  /* Fix for the gap: ensure the dark background starts from the very top */
-  body {
-    background: #1a1a18 !important;
-  }
-  
-  body.library-home-page .page-dark-bg {
-    position: fixed !important;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 0;
-    background-size: cover;
-    background-position: center;
-    pointer-events: none;
-  }
-
-  body.library-home-page .page-dark-bg__overlay {
-    background: rgba(0,0,0,0.46);
-  }
-  
-  #header {
-    position: relative;
-    z-index: 10;
-    background: transparent !important;
-    border: none !important;
-  }
-
-  body.library-home-page .lib-page {
-    position: relative;
-    z-index: 5;
-    padding-top: clamp(86px, 12vh, 130px);
-  }
-
-  @media (max-width: 1000px) {
-    body.library-home-page .lib-page {
-      padding-top: clamp(68px, 9vh, 92px) !important;
-    }
-  }
-
-  @media (max-width: 600px) {
-    body.library-home-page .lib-page {
-      padding-top: 76px !important;
-    }
-
-    body.library-home-page .lib-quadrant h2 {
-      width: 100%;
-      max-width: 100%;
-      font-size: clamp(22px, 6.2vw, 26px) !important;
-      line-height: 1.08;
-    }
-
-    body.library-home-page .lib-quadrant h2 a {
-      white-space: normal;
-      overflow-wrap: break-word;
-    }
-  }
-  
-  .lib-quadrant h2 a, 
-  .lib-more a,
-  .lib-q-items a,
-  .lib-q-items p {
-    color: #ffffff !important;
-  }
-  
-  .lib-q-items p {
-    opacity: 0.9 !important;
-  }
-</style>
+{% if sections.library.background %}<link rel="preload" href="{{ sections.library.background.url }}" as="image">{% else %}<link rel="preload" href="{% static 'img/bg/library.webp' %}" as="image" type="image/webp" fetchpriority="high">{% endif %}
 {% endblock %}
 
-{% block hero_area_start %}
-<div class="page-dark-bg" style="background-image:url('{% static "img/library_bg.webp" %}?v=2')">
-<div class="page-dark-bg__overlay"></div>
+{% block header_search %}
+<form class="site-search" method="get" role="search">
+  {% if current_cat %}<input type="hidden" name="cat" value="{{ current_cat }}">{% endif %}
+  <input type="text" name="q" placeholder="{{ copy.search }}" aria-label="Поиск по библиотеке" value="{{ q }}">
+</form>
+{% endblock %}
+
+{% block content %}
+{% for group in shelf_groups %}
+<div class="shelves{% if current_cat %} shelves--expanded{% endif %}">
+  {% for category in group %}
+  <section class="shelf shelf--{% cycle 'tl' 'tr' 'bl' 'br' %}">
+    <h2 class="shelf__title"><a href="?cat={{ category.slug|urlencode }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">{{ category.title }}</a></h2>
+    <ul class="shelf__items{% if category.listing_style == 'periodical' %} shelf__items--leaders{% endif %}">
+      {% for item in category.items %}
+      <li><a href="{{ item.get_absolute_url }}">{% if category.listing_style == 'citation' %}«{{ item.title }}»{% if item.year %} {{ item.year }}{% endif %}{% if item.author %}, {{ item.author }}{% endif %}{% elif category.listing_style == 'periodical' %}<span>{{ item.title }}</span><i></i><span>{{ copy.expand }}</span>{% else %}{{ item.title }}{% endif %}</a></li>
+      {% empty %}{% if current_cat %}<li>{{ copy.no_books }}</li>{% endif %}{% endfor %}
+    </ul>
+    {% if current_cat %}<a class="shelf__more" href="{% url 'library:home' %}">{{ copy.all_shelves }}</a>
+    {% elif category.listing_style != 'periodical' %}<a class="shelf__more" href="?cat={{ category.slug|urlencode }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">{{ copy.all_books }}</a>{% endif %}
+  </section>
+  {% endfor %}
 </div>
+{% empty %}<p class="plate-list__empty">{{ copy.no_shelves }}</p>{% endfor %}
 {% endblock %}
-
-{% block hero_area_end %}
-  <div class="lib-page page-margins-1-1">
-    <div class="lib-grid-4">
-
-      <div class="lib-quadrant lib-q-left">
-        <h2><a href="?cat=special">специальная литература</a></h2>
-        <div class="lib-q-items">
-          {% for item in items %}{% if item.category == "special" %}
-          <p><a href="{{ item.get_absolute_url }}">«{{ item.title }}»</a></p>
-          {% endif %}{% endfor %}
-        </div>
-        <p class="lib-more"><a href="?cat=special">(весь список)</a></p>
-      </div>
-
-      <div class="lib-quadrant lib-q-right">
-        <h2><a href="?cat=museum_fund">литфонд музея</a></h2>
-        <div class="lib-q-items">
-          {% for item in items %}{% if item.category == "museum_fund" %}
-          <p><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></p>
-          {% endif %}{% endfor %}
-        </div>
-        <p class="lib-more"><a href="?cat=museum_fund">(весь список)</a></p>
-      </div>
-
-      <div class="lib-quadrant lib-q-left">
-        <h2><a href="?cat=history">история предприятия</a></h2>
-        <div class="lib-q-items">
-          {% for item in items %}{% if item.category == "history" %}
-          <p><a href="{{ item.get_absolute_url }}">«{{ item.title }}»{% if item.year %} {{ item.year }}{% endif %}{% if item.author %}, {{ item.author }}{% endif %}</a></p>
-          {% endif %}{% endfor %}
-        </div>
-        <p class="lib-more"><a href="?cat=history">(весь список)</a></p>
-      </div>
-
-      <div class="lib-quadrant lib-q-right">
-        <h2><a href="?cat=periodical">периодика</a></h2>
-        <div class="lib-q-items">
-          {% for item in items %}{% if item.category == "periodical" %}
-          <p><a href="{{ item.get_absolute_url }}">{{ item.title }}............развернуть</a></p>
-          {% endif %}{% endfor %}
-        </div>
-      </div>
-
-    </div>
-  </div>
-{% endblock %}
-
-{% block content %}{% endblock %}

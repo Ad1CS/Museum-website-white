@@ -1,34 +1,38 @@
 {% extends "base/base.html" %}
 {% load static %}
 
-{% block title %}{% endblock %}
-{% block title_suffix %}{% endblock %}
-{% block meta_description %}{% endblock %}
+{% block title %}{{ sections.history.title }}{% endblock %}
+{% block section_name %}{{ sections.history.menu_label|default:sections.history.title }}{% endblock %}
+{% block meta_description %}{{ sections.history.description }}{% endblock %}
 
-{% block hero_area_start %}
+{% block body_class %}class="page-history"{% endblock %}
+{% block content %}
 <div class="history-page-shell">
 <div class="history-page-bg" aria-hidden="true"></div>
-{% if history_text_blocks %}
 <div class="history-text-layer">
   {% for block in history_text_blocks %}
-  <div class="history-text-block"
-       style="left:{{ block.left_percent|stringformat:'g' }}%;top:{{ block.top_percent|stringformat:'g' }}%;width:{{ block.width_percent|stringformat:'g' }}%;--history-font-size:{{ block.font_size_px }};font-family:{{ block.font_family }};font-weight:{{ block.font_weight }};font-style:{{ block.font_style }};color:{{ block.color }};text-align:{{ block.text_align }};line-height:{{ block.line_height|stringformat:'g' }};letter-spacing:{{ block.letter_spacing_px|stringformat:'g' }}px;text-transform:{% if block.uppercase %}uppercase{% else %}none{% endif %};{% if block.text_shadow %}text-shadow:0 2px 10px rgba(0,0,0,0.45);{% else %}text-shadow:none;{% endif %}">
-    {{ block.text|linebreaksbr }}
-  </div>
+  <div class="history-text-block" data-block-id="{{ block.pk|stringformat:'d' }}"
+       style="left:{{ block.left_percent|stringformat:'g' }}%;top:{{ block.top_percent|stringformat:'g' }}%;width:{{ block.width_percent|stringformat:'g' }}%;--history-font-size:{{ block.font_size_px }};font-family:{{ block.font_family }};font-weight:{{ block.font_weight }};font-style:{{ block.font_style }};color:{{ block.color }};text-align:{{ block.text_align }};line-height:{{ block.line_height|stringformat:'g' }};--history-spacing:{{ block.letter_spacing_px|stringformat:'g' }};text-transform:{% if block.uppercase %}uppercase{% else %}none{% endif %};{% if block.text_shadow %}text-shadow:0 2px 10px rgba(0,0,0,0.45);{% else %}text-shadow:none;{% endif %}">{{ block.text }}</div>
   {% endfor %}
 </div>
-{% endif %}
-<div class="tl-first-section"><div class="tl-bg-overlay"></div>
+</div>
 {% endblock %}
 
-{% block hero_area_end %}</div>{% endblock %}
-
 {% block extra_head %}
-<link rel="preload" href="{% static 'img/historyPageBG.webp' %}?v=1" as="image" type="image/webp" fetchpriority="high">
+<link rel="preload" href="{% if sections.history.background %}{{ sections.history.background.url }}{% else %}{% static 'img/bg/history.webp' %}{% endif %}" as="image" fetchpriority="high">
 <style>
+/* Paint the same strip of art behind the menu. The editor and the public
+   timeline both keep the origin of the artwork at the top of the viewport. */
+.page-history {
+  --history-image: url('{% if sections.history.background %}{{ sections.history.background.url }}{% else %}{% static 'img/bg/history.webp' %}{% endif %}');
+}
+.page-history .site-header {
+  position: absolute;
+  inset: 0 0 auto;
+  background: linear-gradient(#ffffff4d, #ffffff4d), #777775 var(--history-image) center top / 100% auto no-repeat;
+}
 .history-page-shell {
-  --history-bg-ratio: 6.2964285714;
-  --history-section-ratio: 1.2592857143;
+  --history-bg-ratio: calc(1 / ({{ sections.history.history_ratio }}));
   position: relative;
   overflow: hidden;
   min-height: calc(100vw * var(--history-bg-ratio));
@@ -36,26 +40,15 @@
 }
 .history-page-bg {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: calc(100vw * var(--history-bg-ratio));
-  z-index: 0;
-  background: url('{% static 'img/historyPageBG.webp' %}?v=1') center top / 100% auto no-repeat;
+  inset: 0;
+  background: var(--history-image) center top / 100% auto no-repeat;
   pointer-events: none;
 }
-.history-page-shell #main-content,
-.history-page-shell .tl-first-section {
-  position: relative;
-  z-index: 2;
-}
-.history-page-shell #header {
-  position: relative;
-  z-index: 4;
-}
+
 .history-text-layer {
   position: absolute;
   inset: 0;
+  background: rgba(255,255,255,.3);
   z-index: 3;
   pointer-events: none;
 }
@@ -64,33 +57,10 @@
   box-sizing: border-box;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: calc(var(--history-font-size) * 1px);
-}
-.tl-first-section,
-.tl-section {
-  position: relative;
-  min-height: calc(100vw * var(--history-section-ratio));
-  overflow: hidden;
-}
-.tl-section {
-  width: 100%;
-  display: flex;
-}
-.tl-bg-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: rgba(255,255,255,0.3);
-  pointer-events: none;
+  /* Keep lettering aligned with the artwork below the editor's desktop width. */
+  --history-unit: min(1px, 100vw / 1440);
+  font-size: calc(var(--history-font-size) * var(--history-unit));
+  letter-spacing: calc(var(--history-spacing) * var(--history-unit));
 }
 </style>
 {% endblock %}
-
-{% block content %}
-<div class="tl-section"><div class="tl-bg-overlay"></div></div>
-<div class="tl-section"><div class="tl-bg-overlay"></div></div>
-<div class="tl-section"><div class="tl-bg-overlay"></div></div>
-<div class="tl-section"><div class="tl-bg-overlay"></div></div>
-{% endblock %}
-
-{% block footer %}</div>{% endblock %}

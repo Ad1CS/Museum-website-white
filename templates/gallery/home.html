@@ -1,60 +1,32 @@
 {% extends "base/base.html" %}
 {% load static %}
 
-{% block body_class %}class="page-gallery-list page-card-scroll-page"{% endblock %}
-{% block section_name %}<span>галерея &gt;&gt;&gt;</span>{% endblock %}
-{% block title %}Галерея — Фото/кино-документы{% endblock %}
-{% block meta_description %}Gallery of the digital museum of the Leningrad Meat Processing Plant named after S.M. Kirov: photos, videos, newsreels, and archive albums.{% endblock %}
+{% block body_class %}class="page page--gallery page--screen"{% if sections.gallery.background %} style="background-image:url('{{ sections.gallery.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
+{% block section_name %}<span>{{ sections.gallery.menu_label|default:sections.gallery.title }}</span>{% endblock %}
+{% block title %}{{ sections.gallery.title }}{% endblock %}
+{% block meta_description %}{{ sections.gallery.description }}{% endblock %}
 
 {% block extra_head %}
-<link rel="preload" href="{% static 'gallery/galleryBG.webp' %}?v=2" as="image" type="image/webp" fetchpriority="high">
-<style>
-  body {
-    background: #1a1a1a url('{% static "gallery/galleryBG.webp" %}?v=2') no-repeat center top;
-    background-size: cover;
-    background-attachment: scroll;
-    color: #fff;
-  }
-
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background: rgba(0,0,0,0.6);
-  }
-</style>
+{% if sections.gallery.background %}<link rel="preload" href="{{ sections.gallery.background.url }}" as="image">{% else %}<link rel="preload" href="{% static 'img/bg/gallery.webp' %}" as="image" type="image/webp" fetchpriority="high">{% endif %}
 {% endblock %}
 
 {% block content %}
-<section class="archive-index-page">
-  <h1 class="fond-mode-title gallery-mode-title">
-    <span class="active">Фото/кино-документы</span>
-  </h1>
+<h1 class="page-title page-title--gallery">{{ copy.gallery_heading }}</h1>
 
-  <div class="archive-flow-list" aria-label="Разделы галереи">
-    {% for period in periods %}
-      {% for album in period.albums %}
-      <a href="{{ album.get_absolute_url }}" class="archive-plate">
-        <div class="archive-plate__left">
-          <div class="archive-plate__code">{{ period.code }}</div>
-          <div class="archive-plate__years">{{ period.years }}</div>
-        </div>
-        <div class="archive-plate__body">
-          <h2 class="archive-plate__title">{{ period.label }}</h2>
-          <p class="archive-plate__desc">
-            {% if album.description %}{{ album.description|truncatechars:130 }}{% else %}{{ album.title }}{% endif %}
-          </p>
-        </div>
-        <div class="archive-plate__stats">
-          <span>{{ album.card_top_stats }}</span>
-          <span>{{ album.card_bottom_stats }}</span>
-        </div>
-      </a>
-      {% endfor %}
-    {% empty %}
-      <div class="archive-empty-state">Разделы галереи пока не добавлены.</div>
+<div class="plate-list plate-list--gallery" aria-label="Разделы галереи">
+  {% for period in periods %}
+    {% for album in period.albums %}
+    <a href="{{ album.get_absolute_url }}" class="plate">
+      <span class="plate__code">{{ period.code }}</span>
+      <h2 class="plate__title">{% if period.newsreel %}{{ copy.newsreel }}{% else %}{{ period.label|default:album.title }}{% endif %}</h2>
+      <span class="plate__top-right">{{ album.card_top_stats }}</span>
+      <span class="plate__years">{{ period.years }}</span>
+      <span class="plate__desc">{% if album.description %}{{ album.description|truncatechars:130 }}{% elif period.label or period.newsreel %}{{ album.title }}{% endif %}</span>
+      <span class="plate__bottom-right">{{ album.card_bottom_stats }}</span>
+    </a>
     {% endfor %}
-  </div>
-</section>
+  {% empty %}
+  <p class="plate-list__empty">{{ copy.empty_gallery }}</p>
+  {% endfor %}
+</div>
 {% endblock %}

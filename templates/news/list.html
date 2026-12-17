@@ -1,18 +1,20 @@
 {% extends "base/base.html" %}
-{% block section_name %}новости >>>{% endblock %}
-{% block title %}Новости{% endblock %}
-{% block meta_description %}News from the digital museum of the Leningrad Meat Processing Plant named after S.M. Kirov: posts, events, and project updates.{% endblock %}
+{% load thumbnails %}
+{% block body_class %}{% if sections.news.background %} style="background-image:url('{{ sections.news.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
+{% block section_name %}{{ sections.news.title }} >>>{% endblock %}
+{% block title %}{{ sections.news.title }}{% endblock %}
+{% block meta_description %}{{ sections.news.description }}{% endblock %}
 
 {% block content %}
 <div class="page-container">
   <div class="section-header" style="margin-bottom:28px">
-    <h2>Новостной блок</h2>
+    <h2>{{ copy.news_heading }}</h2>
   </div>
   <div class="news-feed">
     {% for post in posts %}
     <a href="{{ post.get_absolute_url }}" class="news-feed-item">
       {% if post.image %}
-      <div class="news-feed-img" style="background-image:url('{{ post.image.url }}')"></div>
+      <div class="news-feed-img" style="--news-cover:url('{{ post.image|thumbnail:"760x400" }}')"></div>
       {% else %}
       <div class="news-feed-img news-feed-img--empty"></div>
       {% endif %}
@@ -23,18 +25,18 @@
       </div>
     </a>
     {% empty %}
-    <div class="empty-state"><p>Новости пока не добавлены.</p></div>
+    <div class="empty-state"><p>{{ copy.no_news }}</p></div>
     {% endfor %}
   </div>
 
   {% if is_paginated %}
   <nav class="pagination">
     {% if page_obj.has_previous %}
-      <a href="?page={{ page_obj.previous_page_number }}" class="page-btn">← Назад</a>
+      <a href="?page={{ page_obj.previous_page_number }}" class="page-btn">← {{ copy.previous_page }}</a>
     {% endif %}
-    <span class="page-info">{{ page_obj.number }} ? {{ page_obj.paginator.num_pages }}</span>
+    <span class="page-info">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
     {% if page_obj.has_next %}
-      <a href="?page={{ page_obj.next_page_number }}" class="page-btn">Вперёд →</a>
+      <a href="?page={{ page_obj.next_page_number }}" class="page-btn">{{ copy.next_page }} →</a>
     {% endif %}
   </nav>
   {% endif %}

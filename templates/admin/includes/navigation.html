@@ -1,0 +1,23 @@
+<nav class="mp-navigation" id="mp-navigation" aria-label="Разделы управления">
+  <a class="mp-home" href="{% url 'admin:index' %}" {% if request.resolver_match.url_name == 'index' %}aria-current="page"{% endif %}>
+    <svg class="mp-icon"><use href="#i-dashboard"/></svg>Обзор
+  </a>
+  <h2>Разделы сайта</h2>
+  {% for app in available_apps %}
+    {% if app.app_label == 'auth' %}<h2>Управление</h2>{% endif %}
+    <details {% if app.app_label == opts.app_label or app.app_label == app_label %}open{% endif %}>
+      <summary>
+        <svg class="mp-icon"><use href="#i-{{ app.app_label }}"/></svg>
+        {% if app.app_label == 'museum' %}Сайт и оформление{% elif app.app_label == 'auth' %}Права доступа{% else %}{{ app.name }}{% endif %}
+        <svg class="mp-icon mp-caret"><use href="#i-go"/></svg>
+      </summary>
+      {% for model in app.models %}
+      <div class="mp-model">
+        {% if model.admin_url %}<a href="{{ model.admin_url }}"{% if model.admin_url in request.path %} aria-current="page"{% endif %}>{{ model.name }}</a>{% else %}<span>{{ model.name }}</span>{% endif %}
+        {% if model.add_url %}<a class="mp-plus" href="{{ model.add_url }}" aria-label="Добавить: {{ model.name }}" title="Добавить: {{ model.name }}">+</a>{% endif %}
+      </div>
+      {% endfor %}
+    </details>
+  {% endfor %}
+</nav>
+<button class="mp-scrim" aria-label="Закрыть меню" type="button"></button>

@@ -1,18 +1,19 @@
-from django.contrib.admin import AdminSite
 from django.apps import AppConfig
+from django.contrib.admin.apps import AdminConfig
 
 
-class MuseumAdminSite(AdminSite):
-    site_header = 'Музей трудовой и воинской славы'
-    site_title = 'Администрирование музея'
-    index_title = 'Управление контентом'
-    site_url = '/'
+class MuseumAdminSiteConfig(AdminConfig):
+    """Replaces django.contrib.admin so admin.site is the museum's own admin site."""
+    default_site = 'museum.admin_site.MuseumAdminSite'
 
 
 class MuseumAdminConfig(AppConfig):
     name = 'museum'
-    verbose_name = 'Музей'
+    verbose_name = 'Сайт и оформление'
     default_auto_field = 'django.db.models.BigAutoField'
 
     def ready(self):
-        pass
+        from . import compat
+        from .search import register_text_search
+        compat.apply()
+        register_text_search()

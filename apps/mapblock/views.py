@@ -1,6 +1,10 @@
+from django.db import DatabaseError
+from django.db.models import Prefetch
 from django.views.generic import TemplateView, DetailView, ListView
 
-from .models import Building, MapSettings
+from apps.gallery.models import Media
+from .models import Building, MapSettings, MapYear
+from museum.mixins import StaffDraftPreviewMixin
 
 
 class MapView(TemplateView):
@@ -8,13 +12,17 @@ class MapView(TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
+        ctx['map_years'] = list(MapYear.objects.all())
         try:
-            ctx['buildings'] = list(Building.objects.filter(published=True))
-        except Exception:
+            photos = Media.objects.filter(published=True, image__isnull=False).exclude(image='')
+            ctx['buildings'] = list(Building.objects.filter(published=True).prefetch_related(
+                Prefetch('photos', queryset=photos, to_attr='public_photos')
+            ))
+        except DatabaseError:
             ctx['buildings'] = []
         try:
             ctx['map_settings'] = MapSettings.get()
-        except Exception:
+        except DatabaseError:
             class _FallbackSettings:
                 zoom = 0
                 center_x = 3684
@@ -37,12 +45,18 @@ class MapView(TemplateView):
         return ctx
 
 
-class BuildingDetailView(DetailView):
+class BuildingDetailView(StaffDraftPreviewMixin, DetailView):
     template_name = 'mapblock/building.html'
     model = Building
     context_object_name = 'building'
     slug_url_kwarg = 'slug'
     queryset = Building.objects.filter(published=True)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        if not self.object.page_image and not self.object.main_image:
+            ctx['first_photo'] = self.object.photos.filter(published=True, image__isnull=False).exclude(image='').first()
+        return ctx
 
 
 class PlansView(ListView):

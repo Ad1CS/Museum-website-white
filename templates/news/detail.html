@@ -1,5 +1,7 @@
 {% extends "base/base.html" %}
-{% block section_name %}<span>новости >>> {{ post.title|truncatewords:6 }} >>></span>{% endblock %}
+{% load thumbnails %}
+{% block body_class %}{% if sections.news.background %} style="background-image:url('{{ sections.news.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
+{% block section_name %}<span>{{ sections.news.title }} >>> {{ post.title|truncatewords:6 }} >>></span>{% endblock %}
 {% block title %}{{ post.title }}{% endblock %}
 {% block meta_description %}{{ post.body|striptags|truncatechars:155|default:post.title }}{% endblock %}
 
@@ -12,7 +14,10 @@
     <h1 class="news-article-title">{{ post.title }}</h1>
     {% if post.image %}
     <div class="news-article-img">
-      <img src="{{ post.image.url }}" alt="{{ post.title }}" loading="lazy">
+      <picture>
+        <source media="(max-width: 760px)" srcset="{{ post.image|thumbnail:"800x1" }}">
+        <img src="{{ post.image|thumbnail:"1600x1200" }}" alt="{{ post.title }}" decoding="async">
+      </picture>
     </div>
     {% endif %}
     <div class="news-article-body">{{ post.body|linebreaks }}</div>
@@ -20,12 +25,12 @@
 
   {% if recent %}
   <div class="related-section">
-    <div class="section-header"><h2>Другие новости</h2></div>
+    <div class="section-header"><h2>{{ copy.more_news }}</h2></div>
     <div class="news-grid">
       {% for p in recent %}
       <a href="{{ p.get_absolute_url }}" class="news-card">
         <div class="news-card-date">{{ p.date|date:"j E Y" }}</div>
-        {% if p.image %}<div class="news-card-img" style="background-image:url('{{ p.image.url }}')"></div>{% else %}<div class="news-card-img news-card-img--empty"></div>{% endif %}
+        {% if p.image %}<img src="{{ p.image|thumbnail:"320x180" }}" class="news-card-img" alt="" loading="lazy" decoding="async">{% endif %}
         <h3>{{ p.title }}</h3>
       </a>
       {% endfor %}

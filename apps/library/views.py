@@ -1,37 +1,36 @@
 from django.views.generic import ListView, DetailView
-from django.db.models import Q
-from .models import LibraryItem
+from django.db.models import Prefetch, Q
+from .models import LibraryCategory, LibraryItem
+from museum.mixins import StaffDraftPreviewMixin
 
 
 class LibraryHomeView(ListView):
     template_name = 'library/home.html'
-    context_object_name = 'items'
+    context_object_name = 'categories'
 
     def get_queryset(self):
-        qs = LibraryItem.objects.filter(published=True)
-        cat = self.request.GET.get('cat', '')
-        q = self.request.GET.get('q', '')
-        if cat in ('history', 'periodical', 'special', 'museum_fund'):
-            qs = qs.filter(category=cat)
-        if q:
-            qs = qs.filter(Q(title__icontains=q) | Q(author__icontains=q))
-        return qs
+        categories = LibraryCategory.objects.all()
+        self.selected = self.request.GET.get('cat', '')
+        if self.selected and categories.filter(pk=self.selected).exists():
+            categories = categories.filter(pk=self.selected)
+        else:
+            self.selected = ''
+        publications = LibraryItem.objects.filter(published=True)
+        self.query = self.request.GET.get('q', '').strip()
+        if self.query:
+            publications = publications.filter(Q(title__icontains=self.query) | Q(author__icontains=self.query))
+        return categories.prefetch_related(Prefetch('publications', queryset=publications, to_attr='items'))
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['current_cat'] = self.request.GET.get('cat', '')
-        ctx['q'] = self.request.GET.get('q', '')
-        from django.db.models import Count, Q
-        counts = LibraryItem.objects.filter(published=True).aggregate(
-            books=Count('pk', filter=Q(category='book')),
-            periodicals=Count('pk', filter=Q(category='periodical')),
-        )
-        ctx['books_count'] = counts['books']
-        ctx['periodicals_count'] = counts['periodicals']
+        categories = list(self.object_list)
+        ctx['shelf_groups'] = [categories[i:i + 4] for i in range(0, len(categories), 4)]
+        ctx['current_cat'] = self.selected
+        ctx['q'] = self.query
         return ctx
 
 
-class LibraryDetailView(DetailView):
+class LibraryDetailView(StaffDraftPreviewMixin, DetailView):
     template_name = 'library/detail.html'
     model = LibraryItem
     context_object_name = 'item'

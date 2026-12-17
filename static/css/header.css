@@ -1,0 +1,189 @@
+/* ================================================================
+   Site header: main menu, breadcrumb, search and rule.
+   One header for every page, measured from the 2026 mockups.
+
+   The mockups are 1920×1080 screens. --u is one mockup pixel, so the
+   layout keeps the mockup's proportions at any desktop width.
+   Text sizes are the mockup's × 1.105: the mockups were set in TT Hoves Pro,
+   whose letters are that much larger than the web TT Hoves at the same size.
+   Text is placed by its baseline. Chrome centres the font's content box
+   (ascent .94em + descent .21em) in the line box, so the baseline sits
+   (line-height − 1.15em) / 2 + 0.94em below the line's top.
+   ================================================================ */
+
+:root {
+  --u: calc(100vw / 1920);
+  --nav-color: rgb(221, 221, 221);
+  --nav-active: rgb(235, 180, 180);
+  --accent-pink: #ffcdcd;
+}
+
+.site-header {
+  position: relative;
+  z-index: 500;
+  flex-shrink: 0;
+  height: calc(var(--u) * 172);
+  font-family: var(--font);
+}
+
+/* ── Main menu ─────────────────────────────────────────────────── */
+/* Align the outside labels with the breadcrumb and search. */
+.site-nav {
+  position: absolute;
+  inset: calc(var(--u) * 49.7) calc(var(--u) * 194.4) auto calc(var(--u) * 193.7);
+  display: flex;
+  justify-content: space-between;
+  gap: 1vw;
+  height: calc(var(--u) * 60);
+  overflow-x: auto;
+}
+.site-nav a {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: calc(var(--u) * 22.28);
+  font-weight: 700;
+  line-height: calc(var(--u) * 25.3);  /* the mockup's line spacing */
+  text-align: center;
+  text-transform: lowercase;
+  white-space: pre-line;
+  transition: color .15s;
+}
+.site-nav a:hover,
+.site-nav a:focus-visible,
+.site-nav a.active { color: var(--nav-active); }
+.site-nav--flex {
+  inset-inline: 5vw;
+  justify-content: safe space-evenly;
+}
+.site-nav--flex a { white-space: nowrap; }
+
+/* ── Breadcrumb and search (baseline 161.1) ────────────────────── */
+.site-subbar {
+  position: absolute;
+  top: calc(var(--u) * 144.7);
+  left: calc(var(--u) * 193.7);
+  right: calc(var(--u) * 194.4);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--u) * 40);
+  font-size: calc(var(--u) * 16.6);
+  font-style: italic;
+  font-weight: 300;
+  line-height: 1.25;
+  color: #fff;
+}
+.site-breadcrumb {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: lowercase;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 45%);
+}
+.site-breadcrumb a { color: inherit; }
+.site-breadcrumb .breadcrumb-name { text-transform: none; }
+.site-breadcrumb a:hover { color: var(--nav-active); }
+.site-search { flex: none; margin: 0; }
+.site-search input {
+  display: block;
+  width: calc(var(--u) * 180);
+  height: calc(var(--u) * 20.75);
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  line-height: inherit;
+  text-align: right;
+}
+.site-search input::placeholder { color: #fff; opacity: 1; }
+.site-search input:focus::placeholder { opacity: .5; }
+
+/* ── Rule under the breadcrumb (y 171.3, x 112.7–1810.9) ───────── */
+.site-rule {
+  position: absolute;
+  top: calc(var(--u) * 171);
+  left: calc(var(--u) * 112.7);
+  width: calc(var(--u) * 1698.2);
+  height: 1px;
+  background: var(--nav-color);
+}
+
+/* ── Phones: the "мобил заглавная" mockup ─────────────────────────
+   Two rows of four items with a rule under each row; --m is one pixel of
+   the 700-wide mockup. The breadcrumb row follows on inner pages. */
+@media (max-width: 760px) {
+  :root { --m: calc(100vw / 700); }
+  .site-header { height: auto; padding-bottom: calc(var(--m) * 6); }
+  .site-nav {
+    --row: calc(var(--m) * 105);
+    position: relative;
+    inset: auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: var(--row);
+    gap: 0;
+    height: auto;
+    margin-inline: 2vw;
+    overflow: visible;
+  }
+  .site-nav::before,
+  .site-nav::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--nav-color);
+  }
+  .site-nav::before { top: var(--row); }
+  .site-nav::after { top: calc(2 * var(--row)); }
+  .site-nav a {
+    font-size: max(10px, calc(var(--m) * 19));
+    line-height: 1.15;
+  }
+  .site-nav a:nth-child(5) { order: 6; }       /* row 2: библиотека, отдел кадров, … */
+  .site-nav a:nth-child(6) { order: 5; }
+  .site-nav a:nth-child(7) { order: 7; }
+  .site-nav a:nth-child(8) { order: 8; }
+  .site-nav.site-nav--flex {
+    grid-auto-rows: minmax(var(--row), auto);
+    max-height: calc(2 * var(--row));
+    overflow-y: auto;
+  }
+  .site-nav.site-nav--flex::before, .site-nav.site-nav--flex::after { display: none; }
+  .site-nav.site-nav--flex a {
+    order: initial;
+    white-space: normal;
+    padding: 4px 3px;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--nav-color);
+  }
+  .site-subbar {
+    position: static;
+    padding: calc(var(--m) * 18) calc(var(--m) * 30) 0;
+    font-size: clamp(11px, calc(var(--m) * 17), 14px);
+  }
+  .site-breadcrumb:has(.breadcrumb-name) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .site-breadcrumb .breadcrumb-name { display: inline-block; max-width: 100%; }
+  .site-search input { width: max(90px, calc(var(--m) * 170)); height: auto; }
+  .site-rule { display: none; }
+}
+
+/* Use the same compact rows on every page in short landscape windows. */
+@media (max-width: 760px) and (max-height: 520px) {
+  .site-nav {
+    font-size: clamp(10px, calc(var(--m) * 17), 14px);
+    --row: max(2.75em, 7dvh);
+  }
+  .site-nav a { font-size: inherit; }
+  .site-subbar { padding-top: 2px; font-size: clamp(11px, calc(var(--m) * 16), 12px); }
+}

@@ -1,7 +1,32 @@
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.templatetags.static import static
 from django.urls import reverse
 from imagekit.models import ImageSpecField
 from imagekit.processors import ResizeToFill
+
+
+class MapYear(models.Model):
+    year = models.PositiveSmallIntegerField('Год', unique=True)
+    image = models.ImageField('Изображение карты', upload_to='map/years/', blank=True)
+    bundled_image = models.CharField(max_length=150, blank=True, editable=False)
+    order = models.PositiveIntegerField('Порядок', default=0, help_text='Первая карта служит основой для остальных.')
+
+    class Meta:
+        ordering = ['order', '-year']
+        verbose_name = 'Карта по годам'
+        verbose_name_plural = 'Карты по годам'
+
+    def __str__(self):
+        return str(self.year)
+
+    def clean(self):
+        if not self.image and not self.bundled_image:
+            raise ValidationError({'image': 'Загрузите изображение карты.'})
+
+    @property
+    def image_url(self):
+        return self.image.url if self.image else static(self.bundled_image)
 
 
 class MapSettings(models.Model):
@@ -11,11 +36,11 @@ class MapSettings(models.Model):
         help_text='Начальный масштаб. Может быть отрицательным (отдаление) или десятичным (точность).'
     )
     center_x = models.FloatField(
-        'Центр — X (пиксели)', default=3684,
+        'Центр - X (пиксели)', default=3684,
         help_text='X-координата центра карты в пикселях изображения (0 = лево, 7368 = право).'
     )
     center_y = models.FloatField(
-        'Центр — Y (пиксели)', default=2072,
+        'Центр - Y (пиксели)', default=2072,
         help_text='Y-координата центра карты в пикселях изображения (0 = верх, 4144 = низ).'
     )
     min_zoom = models.IntegerField(
@@ -116,21 +141,21 @@ class Building(models.Model):
     manual_crop_data = models.CharField('Данные обрезки', max_length=500, blank=True, default='')
     description = models.TextField('Описание')
     # Map position — geographic coordinates
-    pos_x = models.FloatField('Позиция X (пиксели)', default=3684, help_text='X-координата центра здания на карте (0–7368)')
-    pos_y = models.FloatField('Позиция Y (пиксели)', default=2072, help_text='Y-координата центра здания на карте (0–4144)')
+    pos_x = models.FloatField('Позиция X (пиксели)', default=3684, help_text='X-координата центра здания на карте (0-7368)')
+    pos_y = models.FloatField('Позиция Y (пиксели)', default=2072, help_text='Y-координата центра здания на карте (0-4144)')
     # Legacy percentage position (still used for static fallback)
     map_left = models.FloatField('Позиция слева (%)', default=10)
     map_top = models.FloatField('Позиция сверху (%)', default=10)
     map_width = models.FloatField('Ширина (%)', default=15)
     map_height = models.FloatField('Высота (%)', default=15)
     map_rotation = models.FloatField('Угол поворота (°)', default=0,
-        help_text='Поворот фигуры в градусах (0–360). Например, 45 — диагональ.')
+        help_text='Поворот фигуры в градусах (0-360). Например, 45 - диагональ.')
     map_clip_path = models.CharField(
         'Форма (clip-path polygon)', max_length=2000, blank=True, default='',
         help_text=(
             'Необязательно. SVG polygon points в процентах, например: '
-            '"0% 0%, 100% 0%, 100% 100%, 0% 100%" — прямоугольник. '
-            '"0% 20%, 80% 0%, 100% 80%, 20% 100%" — трапеция. '
+            '"0% 0%, 100% 0%, 100% 100%, 0% 100%" - прямоугольник. '
+            '"0% 20%, 80% 0%, 100% 80%, 20% 100%" - трапеция. '
             'Оставьте пустым для стандартного прямоугольника.'
         )
     )
@@ -150,3 +175,28 @@ class Building(models.Model):
 
     def get_absolute_url(self):
         return reverse('mapblock:building', args=[self.slug])
+
+    @property
+    def crop_bounds(self):
+        if not self.manual_crop_data:
+            return ''
+        try:
+            x, y, width, height = map(float, self.manual_crop_data.split(','))
+        except ValueError:
+            return ''
+        if not (0 <= x < 100 and 0 <= y < 100 and 0 < width <= 100.02 - x and 0 < height <= 100.02 - y):
+            return ''
+        return x, y, width, height
+
+    @property
+    def crop_style(self):
+        if not self.main_image or not self.crop_bounds:
+            return ''
+        x, y, width, height = self.crop_bounds
+        ratio = self.main_image.width * width / (self.main_image.height * height)
+        return (f'--ratio:{ratio:g};--width:{10000 / width:g}%;'
+                f'--offset:translate(-{x:g}%,-{y:g}%)')
+
+    def clean(self):
+        if self.manual_crop_data and not self.crop_bounds:
+            raise ValidationError({'manual_crop_data': 'Выберите область на фото или очистите поле.'})

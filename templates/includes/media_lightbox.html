@@ -1,12 +1,11 @@
-<div class="media-lightbox-modal" id="museumLightbox" aria-hidden="true">
-  <div class="media-lightbox-stage-wrap">
-    <button class="media-lightbox-nav media-lightbox-prev" type="button" onclick="changeMuseumLightboxPhoto(-1)" aria-label="Предыдущее изображение">&lt;</button>
-    <div class="media-lightbox-stage">
-      <img id="museumLightboxImg" src="" alt="">
-      <div id="museumLightboxVideo"></div>
-    </div>
-    <button class="media-lightbox-nav media-lightbox-next" type="button" onclick="changeMuseumLightboxPhoto(1)" aria-label="Следующее изображение">&gt;</button>
+<div class="media-lightbox-modal" id="museumLightbox" role="dialog" aria-label="Просмотр медиа" aria-hidden="true">
+  <button class="media-lightbox-close" type="button" onclick="closeMuseumLightbox()" aria-label="Закрыть">×</button>
+  <button class="media-lightbox-nav media-lightbox-prev" type="button" onclick="changeMuseumLightboxPhoto(-1)" aria-label="Предыдущее изображение">&lt;</button>
+  <div class="media-lightbox-stage">
+    <img id="museumLightboxImg" alt="">
+    <div id="museumLightboxVideo"></div>
   </div>
+  <button class="media-lightbox-nav media-lightbox-next" type="button" onclick="changeMuseumLightboxPhoto(1)" aria-label="Следующее изображение">&gt;</button>
   <div class="media-lightbox-info">
     <div id="museumLightboxCaption" class="media-lightbox-caption"></div>
     <div id="museumLightboxMeta" class="media-lightbox-meta"></div>
@@ -18,6 +17,7 @@
 (function() {
   const mediaItems = window.museumMediaItems || [];
   let currentIdx = 0;
+  let opener;
 
   function modal() {
     return document.getElementById('museumLightbox');
@@ -36,20 +36,50 @@
     imgEl.removeAttribute('src');
     videoEl.innerHTML = '';
 
-    if (item.type === 'video' && item.videoEmbed) {
-      videoEl.innerHTML = `<iframe src="${item.videoEmbed}" width="900" height="506" frameborder="0" allowfullscreen></iframe>`;
+    if (item.type === 'video' && item.videoFile) {
+      const player = document.createElement('video');
+      player.controls = true;
+      player.playsInline = true;
+      player.preload = 'metadata';
+      if (item.src) player.poster = item.src;
+      player.src = item.videoFile;
+      videoEl.appendChild(player);
+    } else if (item.type === 'video' && item.videoEmbed) {
+      const frame = document.createElement('iframe');
+      frame.src = item.videoEmbed;
+      frame.title = item.caption || 'Видео';
+      frame.width = '900';
+      frame.height = '506';
+      frame.setAttribute('frameborder', '0');
+      frame.allowFullscreen = true;
+      videoEl.appendChild(frame);
     } else if (item.src) {
       imgEl.src = item.src;
       imgEl.alt = item.caption || '';
       imgEl.style.display = 'block';
+      imgEl.style.cursor = item.fondUrl ? 'pointer' : '';
+      imgEl.onclick = item.fondUrl ? function () { window.location.href = item.fondUrl; } : null;
     }
 
+    // Text from the database goes in as text, never as HTML.
     captionEl.textContent = item.caption || '';
+    captionEl.parentElement.scrollTop = 0;
     const meta = [];
-    if (item.year) meta.push(`год: ${item.year}`);
-    if (item.photographer) meta.push(`автор: ${item.photographer}`);
-    metaEl.innerHTML = meta.join('<br>');
-    fondEl.innerHTML = item.fondUrl ? `<a href="${item.fondUrl}" class="media-lightbox-fond-link">перейти к предмету в фонде &rarr;</a>` : '';
+    if (item.year) meta.push('{{ copy.photo_year|escapejs }} ' + item.year);
+    if (item.photographer) meta.push('{{ copy.photographer|escapejs }} ' + item.photographer);
+    metaEl.replaceChildren();
+    meta.forEach(function (line, i) {
+      if (i) metaEl.appendChild(document.createElement('br'));
+      metaEl.appendChild(document.createTextNode(line));
+    });
+    fondEl.replaceChildren();
+    if (item.fondUrl) {
+      const link = document.createElement('a');
+      link.href = item.fondUrl;
+      link.className = 'media-lightbox-fond-link';
+      link.textContent = '{{ copy.gallery_fond|escapejs }}';
+      fondEl.appendChild(link);
+    }
 
     const navDisplay = mediaItems.length > 1 ? '' : 'none';
     document.querySelector('.media-lightbox-prev').style.display = navDisplay;
@@ -58,18 +88,21 @@
 
   window.openMuseumLightbox = function(idx) {
     if (!mediaItems.length) return;
+    opener = document.activeElement;
     currentIdx = idx;
     updateLightbox();
     modal().classList.add('open');
     modal().setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
+    modal().querySelector('.media-lightbox-close').focus({preventScroll: true});
+    document.getElementById('main-content').inert = true;
   };
 
   window.closeMuseumLightbox = function() {
     modal().classList.remove('open');
+    document.getElementById('main-content').inert = false;
+    if (opener && opener.isConnected) opener.focus({preventScroll: true});
     modal().setAttribute('aria-hidden', 'true');
     document.getElementById('museumLightboxVideo').innerHTML = '';
-    document.body.style.overflow = '';
   };
 
   window.changeMuseumLightboxPhoto = function(dir) {

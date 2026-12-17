@@ -1,36 +1,49 @@
+from collections import defaultdict
+
+from django.db.models import Count, Q
 from django.views.generic import TemplateView, DetailView
-from .models import Album, Media, GalleryPeriod
-import re
+
+from .models import Album, GalleryPeriod
+from museum.mixins import StaffDraftPreviewMixin
+
 
 class GalleryHomeView(TemplateView):
     template_name = "gallery/home.html"
 
     @staticmethod
     def fallback_card_code(index):
-        return f"\u0413{index}"
+        return f"Г{index}"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        periods = []
-        # Get regular periods
-        for gp in GalleryPeriod.objects.all():
-            albums = gp.albums.filter(published=True, is_newsreel=False)
-            if albums.exists():
-                # Extract year range from title if present, e.g. "Name (1880-1931)"
-                periods.append({"label": gp.title, "code": gp.card_code, "years": gp.date_range, "albums": albums})
-        
-        # Get newsreel albums separately
-        newsreel_albums = Album.objects.filter(published=True, is_newsreel=True)
-        if newsreel_albums.exists():
-            periods.append({"label": "Кинохроника", "years": "", "albums": newsreel_albums})
-            
+        # One query for every published album (with its media count), grouped here,
+        # instead of a query per period plus a count per album.
+        albums_by_period = defaultdict(list)
+        newsreel_albums = []
+        for album in Album.objects.filter(published=True).annotate(media_total=Count("media", filter=Q(media__published=True))):
+            if album.is_newsreel:
+                newsreel_albums.append(album)
+            else:
+                albums_by_period[album.gallery_period_id].append(album)
+
+        periods = [
+            {"label": gp.title, "code": gp.card_code, "years": gp.date_range, "albums": albums_by_period[gp.pk]}
+            for gp in GalleryPeriod.objects.all()
+            if albums_by_period[gp.pk]
+        ]
+        if albums_by_period[None]:
+            periods.append({"label": "", "years": "", "albums": albums_by_period[None]})
+        if newsreel_albums:
+            periods.append({"newsreel": True, "years": "", "albums": newsreel_albums})
+
         for index, period in enumerate(periods, start=1):
             period["code"] = (period.get("code") or "").strip() or self.fallback_card_code(index)
 
         ctx["periods"] = periods
         return ctx
 
-class AlbumDetailView(DetailView):
+
+class AlbumDetailView(StaffDraftPreviewMixin, DetailView):
     model = Album
     template_name = "gallery/album_detail.html"
     context_object_name = "album"
@@ -38,5 +51,5 @@ class AlbumDetailView(DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["photos"] = self.object.media.filter(published=True).order_by("order", "created_at")
+        ctx["photos"] = self.object.media.filter(published=True).select_related("fond_item").order_by("order", "created_at")
         return ctx

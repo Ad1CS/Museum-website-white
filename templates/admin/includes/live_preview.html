@@ -1,0 +1,29 @@
+{% comment %}
+Split view: the admin page on the left, the public page on the right.
+Expects: preview_url, inner (the admin page's own content); optional live_url, preview_note, can_save.
+{% endcomment %}
+<div class="mp-split{% if list_page %} mp-split--list{% endif %}" id="mp-split" data-preview-url="{{ preview_url }}"{% if live_url %} data-live-url="{{ live_url }}"{% endif %}>
+  <div class="mp-split-main">{{ inner }}</div>
+  <div class="mp-split-handle" id="mp-split-handle" title="Потяните, чтобы изменить ширину" role="separator" aria-orientation="vertical"></div>
+  <aside class="mp-split-preview" aria-label="Предпросмотр страницы сайта">
+    <div class="mp-preview-bar">
+      <strong class="mp-preview-title">Предпросмотр</strong>
+      <span class="mp-preview-path" id="mp-preview-path">{{ preview_url }}</span>
+      {% if live_url %}<span class="mp-live-status" id="mp-live-status" aria-live="polite">Изменения видны до сохранения</span>{% endif %}
+      <span class="mp-preview-actions">
+        {% if can_save %}<button type="button" class="mp-btn mp-btn-primary" id="mp-preview-save" title="Сохранить изменения и обновить предпросмотр">Сохранить и показать</button>{% endif %}
+        <button type="button" class="mp-btn" id="mp-preview-reload" title="Обновить предпросмотр">↻</button>
+        <a class="mp-btn" id="mp-preview-open" href="{{ preview_url }}" target="_blank" title="Открыть страницу в новой вкладке">↗</a>
+        <button type="button" class="mp-btn" id="mp-preview-hide" title="Скрыть предпросмотр">✕</button>
+      </span>
+    </div>
+    {% if opts.label_lower == 'history.historytextblock' and live_url and can_save %}
+    {% include 'admin/includes/history_editor.html' %}
+    {% else %}
+    {% if preview_note %}<div class="mp-preview-note">{{ preview_note }}</div>{% endif %}
+    <iframe id="mp-preview-frame" title="Предпросмотр страницы сайта"></iframe>
+    {% endif %}
+  </aside>
+</div>
+<button type="button" class="mp-btn mp-preview-show" id="mp-preview-show" aria-controls="mp-preview-frame">Предпросмотр</button>
+<script src="{% load static %}{% static 'js/admin-preview.js' %}?v=9" defer></script>

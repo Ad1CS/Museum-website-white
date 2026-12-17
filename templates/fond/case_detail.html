@@ -1,14 +1,14 @@
 {% extends "base/base.html" %}
-{% load static %}
+{% load static thumbnails %}
 
-{% block body_class %}class="page-fond-dark"{% endblock %}
+{% block body_class %}class="page-fond-dark"{% if sections.fond.background %} style="background-image:url('{{ sections.fond.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
 
-{% block section_name %}<span>фонд >>> {{ case.inventory.fund.code }} >>> дело № {{ case.number }} >>></span>{% endblock %}
-{% block title %}Дело № {{ case.number }} — Музей{% endblock %}
+{% block section_name %}<span>{{ sections.fond.menu_label|default:sections.fond.title }} >>> {{ case.inventory.fund.code }} >>> дело № {{ case.number }} >>></span>{% endblock %}
+{% block title %}Дело № {{ case.number }} - Музей{% endblock %}
 {% block meta_description %}{{ case.title|striptags|truncatechars:155 }}{% endblock %}
 
 {% block extra_head %}
-<link rel="preload" href="{% static 'fond/fondBG.webp' %}?v=2" as="image" type="image/webp" fetchpriority="high">
+{% if sections.fond.background %}<link rel="preload" href="{{ sections.fond.background.url }}" as="image">{% else %}<link rel="preload" href="{% static 'fond/fondBG.webp' %}?v=2" as="image" type="image/webp" fetchpriority="high">{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -30,13 +30,12 @@
 
   /* Force ALL text in body to be white, EXCEPT ACTION BUTTONS */
   body.page-fond-dark, 
-  body.page-fond-dark *:not(.btn-luxury-1-1):not(.main-nav a) {
+  body.page-fond-dark *:not(.btn-luxury-1-1):not(.site-nav a) {
     color: #ffffff !important;
     font-family: 'TT Hoves', sans-serif !important;
   }
   
   /* Restore navbar hover */
-  .main-nav a:hover, .main-nav a.active { color:#e69291 !important; }
 
   .page-margins-1-1 {
     max-width: 1700px;
@@ -138,30 +137,30 @@
 </style>
 
 <div class="page-margins-1-1">
-  <div class="case-meta-1-1">архивное дело</div>
+  <div class="case-meta-1-1">{{ copy.case_title }}</div>
   <h1 class="main-title-1-1">{{ case.title }}</h1>
 
   <div class="detail-grid-1-1">
     
     <!-- LEFT: Main Plate -->
     <div class="case-plate-1-1">
-      <span style="font-size: 11px; opacity: 0.3; text-transform: uppercase; font-weight: 900; letter-spacing: 0.3em;">информация о деле</span>
+      <span style="font-size: 11px; opacity: 0.3; text-transform: uppercase; font-weight: 900; letter-spacing: 0.3em;">{{ copy.case_info }}</span>
       
       <table class="info-table-1-1">
-        <tr><th>номер дела</th><td>№ {{ case.number }}</td></tr>
-        <tr><th>крайние даты</th><td>{{ case.date_start|date:"Y" }} — {{ case.date_end|date:"Y" }}</td></tr>
-        <tr><th>количество листов</th><td>{{ case.sheets_count|default:"не указано" }}</td></tr>
-        <tr><th>статус оцифровки</th><td>{% if case.digitized %}<span style="color:#ff4d4d !important;">● оцифровано</span>{% else %}в процессе{% endif %}</td></tr>
-        <tr><th>фонд</th><td><a href="{{ case.inventory.fund.get_absolute_url }}" style="color:#fff; text-decoration:underline; opacity:0.5;">{{ case.inventory.fund.code }}</a></td></tr>
+        <tr><th>{{ copy.case_number }}</th><td>№ {{ case.number }}</td></tr>
+        <tr><th>{{ copy.fund_dates|lower }}</th><td>{{ case.date_start|date:"Y" }} - {{ case.date_end|date:"Y" }}</td></tr>
+        <tr><th>{{ copy.case_count }}</th><td>{{ case.sheets_count|default:"не указано" }}</td></tr>
+        <tr><th>{{ copy.case_status }}</th><td>{% if case.digitized %}<span style="color:#ff4d4d !important;">● {{ copy.digitized }}</span>{% else %}{{ copy.in_progress }}{% endif %}</td></tr>
+        <tr><th>{{ sections.fond.menu_label|default:sections.fond.title }}</th><td><a href="{{ case.inventory.fund.get_absolute_url }}" style="color:#fff; text-decoration:underline; opacity:0.5;">{{ case.inventory.fund.code }}</a></td></tr>
       </table>
 
-      {% if case.items.exists %}
-      <div class="comp-title-1-1">состав дела</div>
+      {% if items %}
+      <div class="comp-title-1-1">{{ copy.case_contents }}</div>
       <div class="items-stack-1-1">
-        {% for item in case.items.all %}
+        {% for item in items %}
         <a href="{{ item.get_absolute_url }}" class="mini-card-1-1">
           <div class="mini-card-img-1-1">
-            {% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.title }}">{% else %}<div style="height:100%; display:flex; align-items:center; justify-content:center; opacity:0.05; font-size:14px; font-weight:900;">MUSEUM</div>{% endif %}
+            {% if item.image %}<img src="{{ item.image|thumbnail:"600x600" }}" alt="{{ item.title }}" loading="lazy" decoding="async">{% else %}<div style="height:100%; display:flex; align-items:center; justify-content:center; opacity:0.05; font-size:14px; font-weight:900;">MUSEUM</div>{% endif %}
           </div>
           <span class="mini-card-title-1-1">{{ item.title|truncatewords:6 }}</span>
         </a>
@@ -173,10 +172,10 @@
     <!-- RIGHT: Sidebar -->
     <aside>
       <div class="sidebar-box-1-1">
-        <h3>архивная опись</h3>
+        <h3>{{ copy.case_inventory }}</h3>
         <div style="font-size: 24px; font-weight: 900; margin-bottom: 10px;">№ {{ case.inventory.number }}</div>
         <p style="font-size: 16px; font-weight: 300; opacity: 0.6; line-height: 1.8;">{{ case.inventory.name }}</p>
-        <a href="{{ case.inventory.fund.get_absolute_url }}" class="btn-luxury-1-1">описание фонда</a>
+        <a href="{{ case.inventory.fund.get_absolute_url }}" class="btn-luxury-1-1">{{ copy.fund_description }}</a>
       </div>
     </aside>
 

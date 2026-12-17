@@ -1,40 +1,34 @@
 {% extends "base/base.html" %}
-{% load static %}
-{% block section_name %}<span>библиотека >>> {{ item.title|truncatewords:6 }} >>></span>{% endblock %}
+{% load thumbnails %}
+{% block body_class %}class="page page--library"{% if sections.library.background %} style="background-image:url('{{ sections.library.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
+{% block section_name %}<a href="{% url 'library:home' %}">{{ sections.library.menu_label|default:sections.library.title }}</a> &gt;&gt;&gt; {{ item.title|truncatewords:6 }}{% endblock %}
 {% block title %}{{ item.title }}{% endblock %}
 {% block meta_description %}{{ item.description|striptags|truncatechars:155|default:item.title }}{% endblock %}
 
 {% block content %}
-<div class="page-container">
-  <div class="lib-detail-layout">
-    <div class="lib-detail-cover-col">
-      {% if item.cover %}
-        <img src="{{ item.cover.url }}" alt="{{ item.title }}" loading="lazy" class="lib-detail-cover" loading="lazy">
-      {% else %}
-        <div class="lib-detail-cover-empty">{{ item.file_ext|upper }}</div>
-      {% endif %}
+<article class="publication">
+  <header class="publication__header">
+    {% if item.has_cover %}
+      <img class="publication__cover" src="{{ item.cover|thumbnail:'800x1100' }}" alt="Обложка издания «{{ item.title }}»">
+    {% endif %}
+    <div>
+      <p class="publication__category">{{ item.category }}</p>
+      <h1>{{ item.title }}</h1>
+      <dl class="publication__details">
+        {% if item.author %}<dt>{{ copy.book_author }}</dt><dd>{{ item.author }}</dd>{% endif %}
+        {% if item.year %}<dt>{{ copy.book_year }}</dt><dd>{{ item.year }}</dd>{% endif %}
+        {% if item.file_ext %}<dt>{{ copy.book_format }}</dt><dd>{{ item.file_ext|slice:"1:"|upper }}</dd>{% endif %}
+      </dl>
+      {% if item.description %}{{ item.description|linebreaks }}{% endif %}
     </div>
-    <div class="lib-detail-info-col">
-      <span class="tag">{{ item.get_category_display }}</span>
-      <h1 class="item-detail-title">{{ item.title }}</h1>
-      <table class="item-fields-table">
-        {% if item.author %}<tr><th>Автор</th><td>{{ item.author }}</td></tr>{% endif %}
-        {% if item.year %}<tr><th>Год</th><td>{{ item.year }}</td></tr>{% endif %}
-        <tr><th>Формат</th><td>{{ item.file_ext|upper }}</td></tr>
-      </table>
-      {% if item.description %}<div class="lib-detail-desc">{{ item.description|linebreaks }}</div>{% endif %}
-      <a href="{{ item.file.url }}" download class="btn-secondary" style="margin-top:16px;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Скачать {{ item.file_ext|upper }}
-      </a>
-    </div>
-  </div>
-
-  {% if item.is_viewable %}
-  <div class="lib-viewer-section">
-    <h2 class="about-section-label">просмотр</h2>
-    <iframe src="{{ item.file.url }}" class="lib-viewer-iframe" title="Просмотр {{ item.title }}"></iframe>
-  </div>
+  </header>
+  {% if item.has_file %}
+    <a class="publication__download" href="{{ item.file.url }}" download>{{ copy.download }} {{ item.file_ext|slice:"1:"|upper|default:"файл" }}</a>
+    {% if item.is_viewable %}
+      <iframe class="publication__viewer" src="{{ item.file.url }}" title="Просмотр издания «{{ item.title }}»"></iframe>
+    {% endif %}
+  {% else %}
+    <p class="publication__availability">{{ copy.unavailable }}</p>
   {% endif %}
-</div>
+</article>
 {% endblock %}

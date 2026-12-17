@@ -1,6 +1,9 @@
 from django.views.generic import ListView, DetailView
-from django.db.models import Q
-from .models import StaffMember
+from django.db.models import Q, Value
+from django.db.models.functions import NullIf
+from django.templatetags.static import static
+from .models import StaffBackground, StaffMember
+from museum.mixins import StaffDraftPreviewMixin
 
 
 class StaffListView(ListView):
@@ -14,14 +17,18 @@ class StaffListView(ListView):
         if q:
             qs = qs.filter(
                 Q(last_name__icontains=q) | Q(first_name__icontains=q) |
-                Q(patronymic__icontains=q) | Q(role__icontains=q)
+                Q(patronymic__icontains=q) | Q(card_id__icontains=q) |
+                Q(role__icontains=q) | Q(role2__icontains=q) | Q(role3__icontains=q) |
+                Q(role_department__icontains=q) | Q(role2_department__icontains=q) | Q(role3_department__icontains=q)
             )
         if letter:
             qs = qs.filter(last_name__istartswith=letter)
-        return qs
+        return qs.order_by(NullIf('card_id', Value('')).asc(nulls_last=True), 'last_name', 'first_name', 'pk')
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
+        background = StaffBackground.objects.filter(page='list').first()
+        ctx['background_url'] = background.image.url if background else static('img/staffBG.webp')
         # All first letters that have entries
         all_letters = StaffMember.objects.filter(published=True).exclude(last_name='').values_list('last_name', flat=True).distinct()
         ctx['available_letters'] = sorted(set(n[0].upper() for n in all_letters if n))
@@ -31,7 +38,7 @@ class StaffListView(ListView):
         return ctx
 
 
-class StaffDetailView(DetailView):
+class StaffDetailView(StaffDraftPreviewMixin, DetailView):
     template_name = 'staff/detail.html'
     model = StaffMember
     context_object_name = 'member'
@@ -39,5 +46,7 @@ class StaffDetailView(DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
+        background = StaffBackground.objects.filter(page='detail').first()
+        ctx['background_url'] = background.image.url if background else static('img/bg/person.webp')
         ctx['related_items'] = self.object.fond_items.filter(published=True)[:6]
         return ctx

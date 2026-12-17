@@ -1,21 +1,21 @@
 {% extends "base/base.html" %}
 {% load static %}
 
-{% block title %}Страница не найдена{% endblock %}
-{% block meta_description %}Page not found in the digital museum of the Leningrad Meat Processing Plant named after S.M. Kirov.{% endblock %}
-{% block body_class %}class="page-404"{% endblock %}
+{% block title %}{{ sections.page_404.title }}{% endblock %}
+{% block meta_description %}{{ sections.page_404.description }}{% endblock %}
+{% block body_class %}class="page page--404 page--screen"{% if sections.page_404.background %} style="background-image:url('{{ sections.page_404.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
 
 {% block section_name %}
 {% if previous_path %}<a href="{{ previous_path }}">{{ previous_label }}</a> &gt;&gt;&gt; {% endif %}<span>{{ current_label }}</span>
 {% endblock %}
 
 {% block extra_head %}
-<link rel="preload" href="{% static 'img/404BG.webp' %}?v=1" as="image" type="image/webp" fetchpriority="high">
+{% if sections.page_404.background %}<link rel="preload" href="{{ sections.page_404.background.url }}" as="image">{% else %}<link rel="preload" href="{% static 'img/bg/404.webp' %}" as="image" type="image/webp" fetchpriority="high">{% endif %}
 {% endblock %}
 
 {% block content %}
-<section class="not-found-page" aria-labelledby="not-found-title">
-  <h1 id="not-found-title">такой страницы не существует.</h1>
-  <a href="{% url 'home' %}" class="not-found-home">вернуться на главную</a>
+<section class="not-found" aria-labelledby="not-found-title">
+  <h1 id="not-found-title">{{ copy.not_found }}</h1>
+  <a href="{% url 'home' %}">{{ copy.back }}</a>
 </section>
 {% endblock %}

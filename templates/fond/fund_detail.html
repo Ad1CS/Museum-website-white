@@ -1,57 +1,48 @@
 {% extends "base/base.html" %}
 {% load static %}
 
-{% block body_class %}class="page-fond-dark{% if personal_owner %} page-self-fond page-card-scroll-page{% endif %}"{% endblock %}
+{% block body_class %}class="{% if personal_owner %}page page--fond page--screen{% else %}page-fond-dark{% endif %}"{% if sections.fond.background %} style="background-image:url('{{ sections.fond.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
 {% block section_name %}
   {% if personal_owner %}
-    <span>отдел кадров &gt;&gt;&gt; личная карточка &gt;&gt;&gt; личный фонд</span>
+    <a href="{% url 'staff:list' %}">{{ sections.staff.menu_label|default:sections.staff.title }}</a> &gt;&gt;&gt; <a class="breadcrumb-name" href="{{ personal_owner.get_absolute_url }}">{{ personal_owner.full_name }}</a> &gt;&gt;&gt; {{ copy.personal_fund }}
   {% else %}
-    <span>фонд &gt;&gt;&gt; {{ fund.code }}</span>
+    <span>{{ sections.fond.menu_label|default:sections.fond.title }} &gt;&gt;&gt; {{ fund.code }}</span>
   {% endif %}
 {% endblock %}
-{% block title %}{{ fund.code }} — {{ fund.name }}{% endblock %}
+{% block title %}{{ fund.code }} - {{ fund.name }}{% endblock %}
 {% block meta_description %}{{ fund.description|striptags|truncatechars:155|default:fund.name }}{% endblock %}
 
 {% block extra_head %}
-<link rel="preload" href="{% static 'fond/fondBG.webp' %}?v=2" as="image" type="image/webp" fetchpriority="high">
+{% if sections.fond.background %}<link rel="preload" href="{{ sections.fond.background.url }}" as="image">{% else %}<link rel="preload" href="{% if personal_owner %}{% static 'img/bg/fond.webp' %}{% else %}{% static 'fond/fondBG.webp' %}?v=2{% endif %}" as="image" type="image/webp" fetchpriority="high">{% endif %}
 {% endblock %}
 
 {% block header_search %}
-<form class="header-search" action="{% url 'fond:funds_list' %}" method="get" role="search">
-  <input type="text" name="q" placeholder="поиск &gt;&gt;&gt;" aria-label="Поиск по фондам">
+<form class="site-search" action="{% url 'fond:funds_list' %}" method="get" role="search">
+  <input type="text" name="q" placeholder="{{ copy.search }}" aria-label="Поиск по фондам">
 </form>
 {% endblock %}
 
 {% block content %}
 {% if personal_owner %}
-<section class="self-fond-page">
-  <h1 class="self-fond-title">
-    {{ fund.code }} / Личный фонд {{ personal_owner.last_name }} {{ personal_owner.first_name|first }}.{% if personal_owner.patronymic %}{{ personal_owner.patronymic|first }}.{% endif %}
-  </h1>
+<h1 class="page-title page-title--personal">
+  {{ fund.code }} / {{ copy.personal_fund }} {{ personal_owner.last_name }} {{ personal_owner.first_name|first }}.{% if personal_owner.patronymic %}{{ personal_owner.patronymic|first }}.{% endif %}
+</h1>
 
-  <div class="self-fond-list" aria-label="Личный фонд сотрудника">
-    {% for item in items %}
-    <a href="{{ item.get_absolute_url }}" class="self-fond-row">
-      <div class="self-fond-row__left">
-        <div class="self-fond-row__code">{{ item.kp_number|default:item.inventory_number|default:"П1"|truncatechars:8 }}</div>
-        <div class="self-fond-row__year">{{ item.year|default:item.display_year }}</div>
-      </div>
-      <div class="self-fond-row__body">
-        <h2>{{ item.title }}</h2>
-        <p>{{ item.source|default:item.fund.accession_number|default:item.get_item_type_display }}</p>
-      </div>
-      <div class="self-fond-row__meta">
-        <span>{% if item.pages %}{{ item.pages }} с.{% else %}—{% endif %}</span>
-        <span>{{ item.acquisition_date|date:"d.m.y"|default:"—" }}</span>
-      </div>
-    </a>
-    {% empty %}
-    <div class="self-fond-empty">Материалы личного фонда пока не добавлены.</div>
-    {% endfor %}
-  </div>
-
-  <div class="self-fond-rule"></div>
-</section>
+<div class="plate-list plate-list--catalog plate-list--personal" aria-label="Личный фонд сотрудника">
+  {% for item in items %}
+  <a href="{{ item.get_absolute_url }}" class="plate">
+    <span class="plate__code">{{ item.kp_number|default:item.inventory_number|default:"П1"|truncatechars:8 }}</span>
+    <h2 class="plate__title">{{ item.title }}</h2>
+    <span class="plate__top-right">{% if item.pages %}{{ item.pages }} с.{% endif %}</span>
+    <span class="plate__years">{{ item.year|default:item.display_year }}</span>
+    <span class="plate__desc">{{ item.source|default:item.fund.accession_number|default:item.get_item_type_display }}</span>
+    <span class="plate__bottom-right">{{ item.acquisition_date|date:"d.m.y" }}</span>
+  </a>
+  {% empty %}
+  <p class="plate-list__empty">{{ copy.empty_personal }}</p>
+  {% endfor %}
+</div>
+<div class="page-bottom-rule page-bottom-rule--personal"></div>
 {% else %}
 <section class="fond-detail-page">
   <div class="fond-item-type">{{ fund.get_category_display|lower }}</div>
@@ -64,32 +55,32 @@
       {% endif %}
 
       <table class="fond-meta-table">
-        <tr><th>Период</th><td>{{ fund.get_period_display|default:fund.dates_display }}</td></tr>
-        <tr><th>Крайние даты</th><td>{{ fund.dates_display }}</td></tr>
-        <tr><th>Номер книги поступлений</th><td>{{ fund.accession_number|default:"—" }}</td></tr>
-        <tr><th>Страницы</th><td>{{ fund.display_pages_count|default:"—" }}</td></tr>
-        <tr><th>Дата поступления</th><td>{{ fund.admission_date|date:"d.m.Y"|default:"—" }}</td></tr>
+        <tr><th>{{ copy.fund_period }}</th><td>{{ fund.period.years|default:fund.dates_display }}</td></tr>
+        <tr><th>{{ copy.fund_dates }}</th><td>{{ fund.dates_display }}</td></tr>
+        <tr><th>{{ copy.accession }}</th><td>{{ fund.accession_number|default:"-" }}</td></tr>
+        <tr><th>{{ copy.pages }}</th><td>{{ fund.display_pages_count|default:"-" }}</td></tr>
+        <tr><th>{{ copy.admission }}</th><td>{{ fund.admission_date|date:"d.m.Y"|default:"-" }}</td></tr>
       </table>
     </article>
 
     <aside>
       {% if inventories %}
-      <h2 class="fond-section-kicker">описи</h2>
+      <h2 class="fond-section-kicker">{{ copy.inventories }}</h2>
       <div class="fond-related-stack" style="margin-top:0;">
         {% for inventory in inventories %}
           {% for case in inventory.cases.all %}
           <a href="{{ case.get_absolute_url }}" class="archive-plate">
             <div class="archive-plate__left">
               <div class="archive-plate__code">Д{{ case.number }}</div>
-              <div class="archive-plate__years">{% if case.date_start %}{{ case.date_start|date:"Y" }}{% if case.date_end %}–{{ case.date_end|date:"Y" }}{% endif %}{% endif %}</div>
+              <div class="archive-plate__years">{% if case.date_start %}{{ case.date_start|date:"Y" }}{% if case.date_end %}-{{ case.date_end|date:"Y" }}{% endif %}{% endif %}</div>
             </div>
             <div class="archive-plate__body">
               <h3 class="archive-plate__title">{{ case.title }}</h3>
-              <p class="archive-plate__desc">опись № {{ inventory.number }}{% if inventory.name %}: {{ inventory.name }}{% endif %}</p>
+              <p class="archive-plate__desc">{{ copy.inventory_number }} {{ inventory.number }}{% if inventory.name %}: {{ inventory.name }}{% endif %}</p>
             </div>
             <div class="archive-plate__stats">
-              <span>листов: {{ case.sheets_count|default:"—" }}</span>
-              <span>{% if case.digitized %}оцифровано{% else %}в процессе{% endif %}</span>
+              <span>{{ copy.sheets }} {{ case.sheets_count|default:"-" }}</span>
+              <span>{% if case.digitized %}{{ copy.digitized }}{% else %}{{ copy.in_progress }}{% endif %}</span>
             </div>
           </a>
           {% endfor %}
@@ -101,7 +92,7 @@
 
   {% if items %}
   <div class="fond-related-stack">
-    <h2 class="fond-section-kicker">предметы фонда</h2>
+    <h2 class="fond-section-kicker">{{ copy.fund_items }}</h2>
     {% for item in items %}
     <a href="{{ item.get_absolute_url }}" class="archive-plate">
       <div class="archive-plate__left">

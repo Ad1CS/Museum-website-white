@@ -1,7 +1,7 @@
 .env
 *.pyc
-__pycache__/
 *.pyo
+__pycache__/
 db.sqlite3
 media/
 staticfiles/
@@ -17,12 +17,7 @@ node_modules/
 .edge-check-profile/
 .brave-check-profile/
 .tmp-edge-*/
-.venv/
 .agents/
-.env
-db.sqlite3
-media/
-*.log
 
 # Local reference screenshots and dropped design examples
 /*.png
@@ -33,3 +28,4 @@ media/
 /templates/**/*.jpg
 /templates/**/*.jpeg
 /templates/**/*.webp
+admin-login.txt

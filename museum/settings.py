@@ -22,9 +22,9 @@ ALLOWED_HOSTS = env('ALLOWED_HOSTS', default=['localhost', '127.0.0.1', '.onrend
 ALLOWED_HOSTS = list(dict.fromkeys([*ALLOWED_HOSTS, 'www.lmk-museum.ru', 'lmk-museum.ru']))
 
 INSTALLED_APPS = [
-    # Custom admin theme must come before django.contrib.admin
+    # The museum app comes first so its admin templates override Django's.
     'museum.apps.MuseumAdminConfig',
-    'django.contrib.admin',
+    'museum.apps.MuseumAdminSiteConfig',  # django.contrib.admin with the museum's admin site
 
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -52,6 +52,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'museum.middleware.TextGZipMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -132,7 +133,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Admin customization
 ADMIN_SITE_HEADER = 'Музей трудовой и воинской славы'
 ADMIN_SITE_TITLE = 'Администрирование музея'
-ADMIN_INDEX_TITLE = 'Управление контентом'
+ADMIN_INDEX_TITLE = 'Управление музеем'
 
 # ── SECURITY ──────────────────────────────────────────────────
 SECURE_BROWSER_XSS_FILTER = True

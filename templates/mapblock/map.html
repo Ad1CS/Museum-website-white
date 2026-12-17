@@ -1,72 +1,25 @@
 {% extends "base/base.html" %}
-{% load static l10n %}
+{% load static l10n thumbnails %}
 
 {% block body_class %}class="page-map"{% endblock %}
 
-{% block section_name %}
-<div class="map-path">
-  <span>главная</span>
-  <span class="sep">>>></span>
-  <span>интерактивная карта</span>
-  <span id="breadcrumb-building-sep" class="sep" style="display:none">>>></span>
-  <span id="breadcrumb-building" class="current-item" style="display:none"></span>
-</div>
-{% endblock %}
-{% block title %}Интерактивная карта{% endblock %}
-{% block meta_description %}Interactive territory map of the Leningrad Meat Processing Plant named after S.M. Kirov with historical buildings and museum materials.{% endblock %}
+{% block section_name %}{{ sections.mapblock.menu_label|default:sections.mapblock.title }}{% endblock %}
+{% block title %}{{ sections.mapblock.title }}{% endblock %}
+{% block meta_description %}{{ sections.mapblock.description }}{% endblock %}
 
 {% block breadcrumbs %}{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<link rel="preload" as="image" href="{% static 'img/newmap2002.webp' %}">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% if map_years %}
+<link rel="preload" as="image" href="{{ map_years.0.image_url }}" fetchpriority="high">
+<link rel="stylesheet" href="{% static 'vendor/leaflet-1.9.4/leaflet.css' %}"/>
+<script src="{% static 'vendor/leaflet-1.9.4/leaflet.js' %}" defer></script>
+{% endif %}
 <style>
 /* Fullscreen background map layout */
 #main-content {
   position: fixed; top: 0; left: 0; right: 0; bottom: 0;
   z-index: 1;
-}
-#header {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 5000;
-  min-height: 168px;
-  background: transparent !important;
-}
-#header .header-search-row {
-  height: 64px !important;
-  min-height: 64px !important;
-  padding: 20px 100px 0 !important;
-  align-items: flex-start;
-}
-#header .header-section-name {
-  max-width: none;
-  opacity: 1;
-  overflow: visible;
-  text-overflow: clip;
-}
-#header .optic-line {
-  position: absolute;
-  top: 104px;
-  left: 100px;
-  right: 100px;
-  width: auto !important;
-  background: rgba(255,255,255,0.58) !important;
-}
-
-/* Path styling aligned with the other dark detail pages */
-.map-path {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 16px; font-style: italic; font-weight: 300;
-  line-height: 1; letter-spacing: 0; text-transform: lowercase;
-  color: rgba(255,255,255,0.84);
-}
-.map-path a, .map-path span { color: inherit; transition: color 0.2s; }
-.map-path a:hover { color: #fff; }
-.map-path .current-item { font-weight: 300; }
-
-.header-search input {
-  font-size: 16px !important;
-  width: 240px !important;
 }
 
 #leaflet-map {
@@ -117,7 +70,6 @@ footer#site-footer { display: none !important; }
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
   pointer-events: none;
 }
 .loader-content {
@@ -229,51 +181,53 @@ footer#site-footer { display: none !important; }
 .popup-link:hover { opacity: 1; color: #E69291; border-color: #E69291; }
 .popup-link::after { content: ""; }
 
-/* Bottom Map Navigation */
+/* Year switcher, measured from the bottom edge of the map. */
 .map-bottom-nav {
-  position: absolute; bottom: 40px; left: 50%; right: auto;
-  width: min(1120px, calc(100% - 160px));
-  transform: translateX(-50%);
-  z-index: 4500; display: grid;
-  grid-template-columns: repeat(3, minmax(64px, 0.75fr)) minmax(220px, 1.55fr);
+  position: absolute;
+  bottom: max(calc(var(--u) * 26.4), env(safe-area-inset-bottom));
+  left: calc(var(--u) * 101.2);
+  right: calc(var(--u) * 84.5);
+  z-index: 6100;
+  display: grid;
+  grid-template-columns: minmax(0, 1256fr) minmax(0, 426fr);
   align-items: end;
-  justify-items: center;
-  justify-content: center;
-  gap: clamp(28px, 4.4vw, 72px);
-  padding: 0 0 20px;
+  justify-items: start;
+  padding: 0 0 calc(var(--u) * 38) calc(var(--u) * 52);
   border-bottom: 1px solid #fff;
-  box-sizing: border-box;
+  pointer-events: none;
 }
-.map-year-group { display: contents; }
+.map-years {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(3.25em, 1fr);
+  justify-items: start;
+  width: 100%;
+  overflow-x: auto;
+  padding: 4px 0 10px;
+  margin: -4px 0 -10px;
+  pointer-events: auto;
+}
 .map-nav-item {
-  color: #fff; font-size: 24px; font-weight: 800; text-transform: lowercase;
-  cursor: pointer; transition: color 0.2s; opacity: 0.85;
-  letter-spacing: 0.02em; text-align: center; line-height: 1.1;
-  white-space: nowrap;
   position: relative;
-  justify-self: center;
-  box-sizing: border-box;
-  font-family: var(--font);
+  padding: 0;
   border: 0;
   background: transparent;
-  padding: 0;
-  -webkit-appearance: none;
-  appearance: none;
-  text-decoration: none;
+  color: #fff;
+  font: 600 calc(var(--u) * 27.6) / 1.25 var(--font);
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
 }
-.map-nav-item:hover, .map-nav-item.active { color: #E69291; opacity: 1; }
-.map-nav-item:focus-visible {
-  outline: 1px solid rgba(230,146,145,0.9);
-  outline-offset: 3px;
-}
+.map-nav-item:hover, .map-nav-item[aria-pressed="true"] { color: var(--nav-active); }
+.map-nav-item:focus-visible { outline: 1px solid var(--nav-active); outline-offset: 3px; }
 .map-nav-item::after {
   content: "";
   position: absolute;
   left: 0;
-  right: 0;
-  bottom: -10px;
-  height: 4px;
-  background: #fff;
+  top: 100%;
+  width: 100%;
+  height: max(2px, calc(var(--u) * 7.2));
+  background: currentColor;
 }
 
 /* Custom Map Controls */
@@ -290,134 +244,26 @@ footer#site-footer { display: none !important; }
 .leaflet-control-zoom a:hover { color: #fff !important; background: #E69291 !important; border-color: #E69291 !important; }
 
 @media(max-width:1000px) {
-  #header {
-    min-height: 198px;
-  }
-  #header .optic-line {
-    top: 140px;
-    left: 30px;
-    right: 30px;
-  }
-  #header .header-search-row {
-    height: 58px !important;
-    min-height: 58px !important;
-    padding: 16px 30px 0 !important;
-  }
-  .map-path {
-    font-size: 14px;
-  }
-  .header-search input {
-    width: 200px !important;
-  }
-  .map-bottom-nav {
-    bottom: 32px;
-    width: min(840px, calc(100% - 60px));
-    padding: 0 0 16px;
-    grid-template-columns: repeat(3, minmax(54px, 0.75fr)) minmax(170px, 1.55fr);
-    gap: clamp(16px, 3vw, 36px);
-  }
-  .map-nav-item {
-    font-size: 17px;
-  }
-}
 
-@media(max-width:760px) {
   .map-bottom-nav {
-    left: 50%;
-    right: auto;
-    bottom: max(22px, env(safe-area-inset-bottom));
-    width: min(560px, calc(100% - 28px));
-    transform: translateX(-50%);
-    display: grid;
-    grid-template-columns: repeat(3, minmax(42px, 0.7fr)) minmax(124px, 1.65fr);
-    align-items: end;
-    justify-items: center;
-    justify-content: center;
-    gap: clamp(6px, 1.8vw, 12px);
-    padding: 0 18px 12px;
-    border: 0;
-    border-bottom: 1px solid rgba(255,255,255,0.88);
-    border-radius: 0;
-    background: transparent;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: none;
-    overflow: visible;
-  }
-  .map-year-group {
-    display: contents;
+    left: 4%;
+    right: 4%;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    grid-template-columns: minmax(0, 1fr) minmax(100px, 32%);
+    align-items: center;
+    column-gap: clamp(8px, 4vw, 40px);
+    padding: 0 0 8px;
   }
   .map-nav-item {
-    min-width: 0;
-    min-height: 0;
-    display: block;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    color: #fff;
-    font-size: clamp(12px, 2.8vw, 15px);
-    font-weight: 800;
-    line-height: 1.05;
-    letter-spacing: 0;
-    white-space: nowrap;
-    opacity: 0.9;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: clamp(13px, 2vw, 18px);
   }
-  .map-nav-item:hover,
-  .map-nav-item.active {
-    color: #E69291;
-    background: transparent;
-    opacity: 1;
-  }
-  .map-nav-item::after {
-    display: block;
-    left: 0;
-    right: 0;
-    bottom: -7px;
-    height: 2px;
-    background: rgba(255,255,255,0.92);
-  }
-  .map-plans-link {
-    max-width: 100%;
-    font-size: clamp(10px, 2.45vw, 13px);
-    line-height: 1.05;
-    white-space: normal;
-  }
-  .map-plans-link:hover {
-    color: #E69291;
-  }
+  .map-plans-link { justify-self: end; }
 }
 
 @media(max-width:600px) {
-  /* Header adjustments */
-  #header {
-    min-height: 194px;
-  }
-  #header .optic-line {
-    left: 14px;
-    right: 14px;
-  }
-  #header .header-search-row {
-    height: 54px !important;
-    min-height: 54px !important;
-    padding: 13px 14px 0 !important;
-    gap: 10px;
-  }
-  #header .header-section-name {
-    min-width: 0;
-    flex: 1 1 auto;
-  }
-  .map-path {
-    max-width: 100%;
-    font-size: 11px;
-    gap: 4px;
-    white-space: nowrap;
-  }
-  .header-search {
-    flex: 0 0 auto;
-  }
-  .header-search input { font-size: 11px !important; width: 100px !important; }
-
   /* Popup adjustments - centered at bottom */
   .building-popup-panel {
     width: calc(100% - 40px);
@@ -431,24 +277,6 @@ footer#site-footer { display: none !important; }
   .popup-desc { font-size: 12px; margin-bottom: 15px; }
   .popup-footer { padding: 0 20px 20px; }
 
-  /* Bottom nav adjustments */
-  .map-bottom-nav {
-    bottom: max(18px, env(safe-area-inset-bottom));
-    grid-template-columns: repeat(3, minmax(38px, 0.68fr)) minmax(112px, 1.75fr);
-    gap: 6px;
-    width: calc(100% - 24px);
-    padding: 0 12px 10px;
-  }
-  .map-nav-item {
-    font-size: 12px;
-  }
-  .map-plans-link {
-    font-size: 10.5px;
-  }
-  .map-nav-item::after {
-    bottom: -6px;
-    height: 2px;
-  }
   .map-area::before {
     height: 240px;
   }
@@ -457,21 +285,6 @@ footer#site-footer { display: none !important; }
   }
 }
 
-@media(max-width:380px) {
-  .map-bottom-nav {
-    bottom: max(16px, env(safe-area-inset-bottom));
-    grid-template-columns: repeat(3, minmax(34px, 0.65fr)) minmax(104px, 1.85fr);
-    gap: 5px;
-    width: calc(100% - 18px);
-    padding: 0 9px 9px;
-  }
-  .map-nav-item {
-    font-size: 11px;
-  }
-  .map-plans-link {
-    font-size: 9.5px;
-  }
-}
 </style>
 {% endblock %}
 
@@ -480,9 +293,10 @@ footer#site-footer { display: none !important; }
   <div class="map-area">
     <div id="map-loader" class="map-loader-overlay">
       <div class="loader-content">
-        <div class="loader-spinner"></div>
-        <div class="loader-text">Загрузка интерактивной карты</div>
-        <div class="loader-subtext">Это может занять несколько секунд</div>
+        {% if map_years %}<div class="loader-spinner"></div>
+        <div class="loader-text">{{ copy.map_loading }}</div>
+        <div class="loader-subtext">{{ copy.map_wait }}</div>
+        {% else %}<p class="loader-text">{{ copy.map_empty }}</p>{% endif %}
       </div>
     </div>
     
@@ -491,14 +305,14 @@ footer#site-footer { display: none !important; }
 
 
     <!-- Bottom Map Navigation -->
-    <div class="map-bottom-nav">
-      <div class="map-year-group">
-        <button type="button" class="map-nav-item active" data-year="2002">2002</button>
-        <button type="button" class="map-nav-item" data-year="1966">1966</button>
-        <button type="button" class="map-nav-item" data-year="1943">1943</button>
+    <nav class="map-bottom-nav" aria-label="Год карты и здания">
+      <div class="map-years">
+        {% for layer in map_years %}
+        <button type="button" class="map-nav-item" data-year="{{ layer.year|stringformat:'d' }}" data-image="{{ layer.image_url }}" aria-pressed="{{ forloop.first|yesno:'true,false' }}">{{ layer.year|stringformat:'d' }}</button>
+        {% endfor %}
       </div>
-      <a href="{% url 'mapblock:plans' %}" class="map-nav-item map-plans-link">карты и планы предприятия</a>
-    </div>
+      <a href="{% url 'mapblock:plans' %}" class="map-nav-item map-plans-link">{{ copy.map_plans }}</a>
+    </nav>
   </div>
 
   <!-- Building Info Popup Panel -->
@@ -511,12 +325,12 @@ footer#site-footer { display: none !important; }
       <div id="popup-desc" class="popup-desc"></div>
     </div>
     <div class="popup-footer">
-      <a id="popup-link" href="#" class="popup-link">подробнее об объекте</a>
+      <a id="popup-link" href="#" class="popup-link">{{ copy.map_more }}</a>
     </div>
   </div>
 
   <div class="map-sidebar-wrap">
-    <h3>Здания предприятия</h3>
+    <h3>{{ copy.map_buildings }}</h3>
     {% for building in buildings %}
     <div class="building-list-item" data-slug="{{ building.slug }}" id="sidebar-{{ building.slug }}">
       <div class="b-list-header" onclick="flyToBuilding('{{ building.slug }}', false)">
@@ -528,19 +342,19 @@ footer#site-footer { display: none !important; }
       <div class="b-list-content">
         <div class="b-list-inner">
           {% if building.main_image %}
-          <img src="{{ building.main_image.url }}" class="b-list-img" alt="{{ building.name }}" onclick="openLightbox('{{ building.main_image.url }}')">
+          <img src="{{ building.main_image|thumbnail:"800x800" }}" class="b-list-img" alt="{{ building.name }}" loading="lazy" decoding="async" onclick="openLightbox('{{ building.main_image.url }}')">
           {% endif %}
           <div class="b-list-desc">{{ building.description|linebreaks }}</div>
           
-          {% if building.photos.exists %}
+          {% with photos=building.public_photos %}{% if photos %}
           <div class="b-list-photos">
-            {% for photo in building.photos.all %}
-            <img src="{{ photo.image.url }}" alt="{{ building.name }}" onclick="openLightbox('{{ photo.image.url }}')">
+            {% for photo in photos %}
+            <img src="{{ photo.image|thumbnail:"800x800" }}" alt="{{ building.name }}" loading="lazy" decoding="async" onclick="openLightbox('{{ photo.image.url }}')">
             {% endfor %}
           </div>
-          {% endif %}
+          {% endif %}{% endwith %}
           
-          <a href="{{ building.get_absolute_url }}" class="b-list-link">Подробнее о здании →</a>
+          <a href="{{ building.get_absolute_url }}" class="b-list-link">{{ copy.building_more }} →</a>
         </div>
       </div>
     </div>
@@ -558,9 +372,10 @@ footer#site-footer { display: none !important; }
 {% endblock %}
 
 {% block extra_scripts %}
+{% if map_years %}
 {% localize off %}
 <script>
-(function() {
+document.addEventListener('DOMContentLoaded', function() {
   // Lightbox functions
   window.openLightbox = function(url) {
     const lb = document.getElementById('map-lightbox');
@@ -605,19 +420,8 @@ footer#site-footer { display: none !important; }
     preferCanvas: true,
   });
 
-  // Map layers data
-  const mapLayers = {
-    "2002": {
-      url: '{% static "img/newmap2002.webp" %}',
-      fallback: '{% static "img/newmap2002.webp" %}'
-    },
-    "1966": {
-      url: '{% static "img/newmap1966.webp" %}'
-    },
-    "1943": {
-      url: '{% static "img/newmap1943.webp" %}'
-    }
-  };
+  const yearButtons = document.querySelectorAll('.map-years button');
+  const baseButton = yearButtons[0];
 
   // Create Panes for correct layering
   map.createPane('basePane');
@@ -627,26 +431,20 @@ footer#site-footer { display: none !important; }
   
   // Load the base map image (Always remains in the background)
   // We use the original 7368x4144 bounds to keep existing buildings aligned
-  let baseImageUrl = mapLayers["2002"].url;
-  const baseImage = L.imageOverlay(baseImageUrl, bounds, { pane: 'basePane' }).addTo(map);
+  const baseImage = L.imageOverlay(baseButton.dataset.image, bounds, { pane: 'basePane' }).addTo(map);
   
   // Historical overlay layer
   let historicalOverlay = null;
-  let currentLayerYear = "2002";
+  let currentLayerYear = baseButton.dataset.year;
 
   // Helper function to hide loader
   function hideLoader() {
     const loader = document.getElementById('map-loader');
-    if (loader) {
-      loader.style.opacity = '0';
-      setTimeout(() => { loader.style.display = 'none'; }, 600);
-    }
+    if (loader) loader.remove();
   }
 
   // Initial load handler for base image
-  baseImage.on('load', function() {
-    if (!historicalOverlay) hideLoader();
-  });
+  baseImage.on('load', hideLoader);
   baseImage.on('error', function() {
     console.warn("Base map image failed to load.");
     hideLoader();
@@ -677,7 +475,7 @@ footer#site-footer { display: none !important; }
     if (!isCompactMapViewport()) return { x: 0, top: 0, bottom: 0 };
 
     const size = map.getSize();
-    const header = document.getElementById('header');
+    const header = document.getElementById('site-header');
     const bottomNav = document.querySelector('.map-bottom-nav');
     const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
     const navTop = bottomNav ? bottomNav.getBoundingClientRect().top : window.innerHeight;
@@ -835,6 +633,11 @@ footer#site-footer { display: none !important; }
     });
 
     const territoryPoly = L.polygon(polyPoints, getTerritoryStyle());
+    {% if map_settings.show_territory_label %}
+    const territoryLabel = document.createElement('span');
+    territoryLabel.textContent = "{{ map_settings.territory_label|escapejs }}";
+    territoryPoly.bindTooltip(territoryLabel);
+    {% endif %}
     territoryTargetBounds = territoryPoly.getBounds();
 
     territoryPoly.on('click', function(e) {
@@ -871,7 +674,7 @@ footer#site-footer { display: none !important; }
       built: "{{ b.built_years|escapejs }}",
       desc: "{{ b.description|escapejs|truncatewords:25 }}",
       url: "{% url 'mapblock:building' b.slug %}",
-      mainImage: "{% if b.main_image %}{{ b.main_image.url }}{% endif %}"
+      mainImage: "{% if b.main_image %}{{ b.main_image|thumbnail:"960x480" }}{% endif %}"
     },
     {% endfor %}
   };
@@ -1059,53 +862,29 @@ footer#site-footer { display: none !important; }
     Object.keys(markers).forEach(s => {
       markers[s].setStyle({ fillOpacity: 0, stroke: '#FFFFFF', weight: 0.4 });
     });
-    // Clear breadcrumb
-    const bcSep = document.getElementById('breadcrumb-building-sep');
-    const bcText = document.getElementById('breadcrumb-building');
-    if (bcSep) bcSep.style.display = 'none';
-    if (bcText) bcText.style.display = 'none';
   };
 
   // Bottom navigation switching
-  document.querySelectorAll('.map-nav-item').forEach(item => {
+  yearButtons.forEach(item => {
     item.addEventListener('click', function() {
       const year = this.getAttribute('data-year');
-      if (!year) return;
+      if (year === currentLayerYear) return;
 
-      document.querySelectorAll('.map-nav-item').forEach(i => i.classList.remove('active'));
-      this.classList.add('active');
+      yearButtons.forEach(button => button.setAttribute('aria-pressed', String(button === this)));
       currentLayerYear = year;
 
-      // If switching to base 2002, just remove the overlay
-      if (year === "2002") {
+      // The first year is the base layer.
+      if (this === baseButton) {
         if (historicalOverlay) {
           map.removeLayer(historicalOverlay);
           historicalOverlay = null;
         }
+        hideLoader();
         return;
       }
 
-      // If switching to a historical map
-      if (mapLayers[year]) {
-        const loader = document.getElementById('map-loader');
-        if (loader) {
-          loader.style.display = 'flex';
-          loader.style.opacity = '1';
-        }
-
-        if (historicalOverlay) {
-          map.removeLayer(historicalOverlay);
-        }
-
-        const layerBounds = mapLayers[year].bounds || bounds;
-        historicalOverlay = L.imageOverlay(mapLayers[year].url, layerBounds, {
-          pane: 'historicalPane'
-        });
-        
-        historicalOverlay.on('load', hideLoader);
-        historicalOverlay.on('error', hideLoader);
-        historicalOverlay.addTo(map);
-      }
+      if (historicalOverlay) map.removeLayer(historicalOverlay);
+      historicalOverlay = L.imageOverlay(this.dataset.image, bounds, {pane: 'historicalPane'}).addTo(map);
     });
   });
 
@@ -1115,7 +894,8 @@ footer#site-footer { display: none !important; }
     if (!b) return;
     window.location.href = b.url;
   };
-})();
+}, {once: true});
 </script>
 {% endlocalize %}
+{% endif %}
 {% endblock %}

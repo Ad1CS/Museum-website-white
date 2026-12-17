@@ -1,0 +1,61 @@
+{% extends "admin/index.html" %}
+{% load log %}
+{% block nav-sidebar %}{% include "admin/includes/navigation.html" %}{% endblock %}
+{% block coltype %}colM{% endblock %}
+{% block content_title %}{% if app_label %}{{ block.super }}{% endif %}{% endblock %}
+{% block sidebar %}{% endblock %}
+{% block content %}
+{% if app_label %}
+<div id="content-main">{% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}</div>
+{% else %}
+<div class="mp-homepage">
+  <section class="mp-hero">
+    <h1>{{ title }}</h1>
+    {% if perms.museum.view_sitepage or perms.museum.change_sitepage %}
+    <a href="{% url 'admin:museum_sitepage_changelist' %}"><svg class="mp-icon"><use href="#i-edit"/></svg>Страницы и меню</a>
+    {% endif %}
+  </section>
+  <div class="mp-columns">
+    {% if overview %}
+    <section class="mp-panel mp-materials">
+      <h2>Содержимое сайта</h2>
+      <table class="mp-overview">
+        <thead><tr><th scope="col">Раздел</th><th scope="col">Всего</th><th scope="col">Скрыто</th><th scope="col" aria-label="Перейти"></th></tr></thead>
+        <tbody>
+        {% for row in overview %}
+          <tr>
+            <th scope="row"><a href="{{ row.url }}"><span class="mp-tile mp-{{ row.icon }}"><svg class="mp-icon"><use href="#i-{{ row.icon }}"/></svg></span>{{ row.label }}</a></th>
+            <td>{{ row.total }}</td>
+            <td>{% if row.drafts %}<a href="{{ row.drafts_url }}" title="Показать скрытые записи">{{ row.drafts }}</a>{% else %}0{% endif %}</td>
+            <td><svg class="mp-icon"><use href="#i-go"/></svg></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+    <div class="mp-aside">
+      {% if quick_actions %}
+      <section class="mp-panel mp-quick">
+        <h2>Быстрые действия</h2>
+        {% for action in quick_actions %}
+        <a href="{{ action.url }}" title="{{ action.hint }}"><svg class="mp-icon"><use href="#i-{{ action.icon }}"/></svg>{{ action.label }}<span aria-hidden="true">{% if action.icon == 'museum' %}›{% else %}+{% endif %}</span></a>
+        {% endfor %}
+      </section>
+      {% endif %}
+      <section class="mp-panel mp-activity">
+        <h2>Мои последние действия</h2>
+        {% get_admin_log 10 as admin_log for_user user %}
+        {% for entry in admin_log %}
+        <div>
+          {% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr }}{% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% endif %}
+          <small>{% if entry.is_addition %}Добавлено{% elif entry.is_change %}Изменено{% else %}Удалено{% endif %} · {{ entry.action_time|date:"j E, H:i" }}</small>
+        </div>
+        {% empty %}<p>Здесь появятся записи, которые вы добавите или измените.</p>{% endfor %}
+      </section>
+    </div>
+  </div>
+  {% if not available_apps %}<p>У вас нет доступа к разделам сайта.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

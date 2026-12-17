@@ -7,10 +7,16 @@ from apps.library.models import LibraryItem
 from apps.mapblock.models import Building
 from apps.news.models import NewsPost
 from apps.staff.models import StaffMember
+from .models import SitePage
 
 
 class BaseMuseumSitemap(Sitemap):
     protocol = 'https'
+
+
+class PageSitemap(BaseMuseumSitemap):
+    def items(self):
+        return SitePage.objects.filter(route__isnull=True, published=True)
 
 
 class StaticViewSitemap(BaseMuseumSitemap):
@@ -129,6 +135,7 @@ class NewsPostSitemap(BaseMuseumSitemap):
 
 
 sitemaps = {
+    'pages': PageSitemap,
     'static': StaticViewSitemap,
     'funds': FundSitemap,
     'cases': ArchiveCaseSitemap,

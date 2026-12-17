@@ -1,157 +1,26 @@
 {% extends "base/base.html" %}
 {% load static %}
-{% block body_class %}class="about-home-page"{% endblock %}
-{% block section_name %}<span>о проекте >>></span>{% endblock %}
-{% block title %}О проекте{% endblock %}
-{% block meta_description %}About the digital museum project for the Leningrad Meat Processing Plant named after S.M. Kirov, including project information and contacts.{% endblock %}
+{% block body_class %}class="page page--about page--screen"{% if sections.about.background %} style="background-image:url('{{ sections.about.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
+{% block section_name %}<span>{{ page.title|lower }}</span>{% endblock %}
+{% block title %}{{ sections.about.title }}{% endblock %}
+{% block meta_description %}{{ sections.about.description }}{% endblock %}
 
 {% block extra_head %}
-<link rel="preload" href="{% static 'img/about_bg.webp' %}?v=2" as="image" type="image/webp" fetchpriority="high">
-<style>
-  body {
-    background: #1a1a18 !important;
-  }
-  
-  body.about-home-page .page-dark-bg {
-    position: fixed !important;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 0;
-    background-size: cover;
-    background-position: center;
-    pointer-events: none;
-  }
-
-  body.about-home-page .about-page {
-    position: relative;
-    z-index: 5;
-    padding-top: clamp(56px, 8vh, 82px);
-    padding-bottom: clamp(40px, 6vh, 82px);
-  }
-
-  body.about-home-page .about-text-block {
-    width: min(1180px, calc(100vw - 80px));
-    max-width: 1180px;
-    margin: 0 auto;
-    box-sizing: border-box;
-  }
-
-  body.about-home-page .about-text-block--mobile {
-    display: none;
-  }
-
-  body.about-home-page .about-text-block p {
-    font-size: clamp(18px, 1.55vw, 22px);
-    line-height: 1.42;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
-
-  body.about-home-page .about-contacts-block {
-    margin-top: clamp(80px, 14vh, 160px);
-  }
-
-  body.about-home-page .about-contacts-block h2 {
-    font-size: clamp(25px, 2vw, 32px);
-    margin-bottom: 18px;
-  }
-
-  body.about-home-page .about-contacts-block p {
-    font-size: clamp(15px, 1.2vw, 17px);
-    margin-bottom: 6px;
-  }
-
-  @media (max-width: 1000px) {
-    body.about-home-page .about-page {
-      padding-top: clamp(46px, 6vh, 64px) !important;
-    }
-
-    body.about-home-page .about-text-block {
-      width: min(100%, calc(100vw - 40px));
-      max-width: calc(100vw - 40px);
-    }
-
-    body.about-home-page .about-text-block--desktop {
-      display: none;
-    }
-
-    body.about-home-page .about-text-block--mobile {
-      display: block;
-    }
-
-    body.about-home-page .about-text-block p {
-      font-size: clamp(16px, 3.8vw, 18px) !important;
-      line-height: 1.38 !important;
-    }
-
-    body.about-home-page .about-contacts-block {
-      margin-top: 68px !important;
-    }
-
-    body.about-home-page .about-contacts-block h2 {
-      font-size: clamp(24px, 6vw, 28px) !important;
-      margin-bottom: 14px !important;
-    }
-
-    body.about-home-page .about-contacts-block p {
-      font-size: 15px !important;
-      line-height: 1.35 !important;
-      margin-bottom: 6px !important;
-    }
-  }
-
-  @media (max-width: 600px) {
-    body.about-home-page .about-page {
-      padding-top: 46px !important;
-    }
-
-    body.about-home-page .about-text-block {
-      width: min(100%, calc(100vw - 40px));
-      max-width: calc(100vw - 40px);
-      box-sizing: border-box;
-    }
-
-    body.about-home-page .about-text-block p {
-      font-size: clamp(15px, 4vw, 16px) !important;
-      line-height: 1.35 !important;
-      max-width: 100%;
-      white-space: normal !important;
-      overflow-wrap: anywhere !important;
-      word-break: break-word !important;
-    }
-
-    body.about-home-page .about-contacts-block h2 {
-      font-size: clamp(22px, 6.8vw, 26px) !important;
-    }
-  }
-</style>
+{% if sections.about.background %}<link rel="preload" href="{{ sections.about.background.url }}" as="image">{% else %}<link rel="preload" href="{% static 'img/bg/about.webp' %}" as="image" type="image/webp" fetchpriority="high">{% endif %}
 {% endblock %}
 
-{% block hero_area_start %}
-<div class="page-dark-bg" style="background-image:url('{% static 'img/about_bg.webp' %}?v=2')">
-<div class="page-dark-bg__overlay"></div>
-</div>
-{% endblock %}
-
-{% block hero_area_end %}
-  <div class="about-page">
-    <div class="about-text-block about-text-block--desktop">
-      <p>{{ page.body|linebreaksbr }}</p>
-    </div>
-    <div class="about-text-block about-text-block--mobile">
-      <p>{{ page.body }}</p>
-    </div>
-
-    <div class="about-contacts-block">
-      <h2>наши контакты:</h2>
-      {% if page.contact_email %}<p>почта: <a href="mailto:{{ page.contact_email }}">{{ page.contact_email }}</a></p>{% endif %}
-      {% if page.vk_url %}<p>группа вк: <a href="{{ page.vk_url }}" target="_blank">{{ page.vk_url }}</a></p>{% endif %}
-      {% if page.telegram_url %}<p>телеграм: <a href="{{ page.telegram_url }}" target="_blank">{{ page.telegram_url }}</a></p>{% endif %}
-    </div>
+{% block content %}
+<section class="about">
+  <p class="about__text">{{ page.body|linebreaksbr }}{% if page.extra_html %}<br>{{ page.extra_html|striptags|linebreaksbr }}{% endif %}</p>
+  <div class="about__contacts">
+    <h2>{{ copy.contacts }}</h2>
+    {% if page.contact_email %}<p>{{ copy.email }} <a href="mailto:{{ page.contact_email }}">{{ page.contact_email }}</a></p>{% endif %}
+    {% if page.contact_phone %}<p><a href="tel:{{ page.contact_phone }}">{{ page.contact_phone }}</a></p>{% endif %}
+    {% if page.contact_address %}<p>{{ page.contact_address }}</p>{% endif %}
+    {% if page.vk_url %}<p>{{ copy.vk }} <a href="{{ page.vk_url }}" target="_blank" rel="noopener">{{ page.vk_url }}</a></p>{% endif %}
+    {% if page.telegram_url %}<p>{{ copy.telegram }} <a href="{{ page.telegram_url }}" target="_blank" rel="noopener">{{ page.telegram_url }}</a></p>{% endif %}
+    {% if page.youtube_url %}<p><a href="{{ page.youtube_url }}" target="_blank" rel="noopener">YouTube</a></p>{% endif %}
   </div>
+  <p class="about__footer">{{ copy.footer }} {% now "Y" %}</p>
+</section>
 {% endblock %}
-
-{% block content %}{% endblock %}

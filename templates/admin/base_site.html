@@ -1,0 +1,45 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrahead %}{{ block.super }}
+<link rel="icon" href="{% static 'img/favicon.png' %}?v=2">
+<script src="{% static 'js/editor.js' %}?v=2" defer></script>
+{% endblock %}
+{% block responsive %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/admin-theme.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'css/admin.css' %}?v=6">
+{% endblock %}
+{% block branding %}
+{% include "admin/includes/icons.html" %}
+{% if has_permission %}
+<button type="button" id="mp-menu-toggle" aria-label="Разделы управления" aria-controls="mp-navigation" aria-expanded="true"><svg class="mp-icon"><use href="#i-menu"/></svg></button>
+{% endif %}
+<div id="site-name">
+  <a href="{% url 'admin:index' %}" class="mp-brand">
+    <img src="{% static 'img/logo2x.webp' %}?v=2" alt="" width="36" height="39">
+    <span><strong>Цифровой музей</strong><small>Ленинградский мясокомбинат</small></span>
+  </a>
+</div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+{% block usertools %}
+{% if has_permission %}
+<div class="mp-lookup" data-url="{% url 'admin:museum_search' %}">
+  <svg class="mp-icon"><use href="#i-search"/></svg>
+  <input id="mp-search" type="search" autocomplete="off" placeholder="Найти раздел или запись" aria-label="Найти раздел или запись" aria-controls="mp-hits" aria-expanded="false">
+  <kbd>Ctrl K</kbd>
+  <div id="mp-hits" hidden></div>
+</div>
+<div id="user-tools">
+  {% if site_url %}<a href="{{ site_url }}" class="mp-public" aria-label="Открыть сайт" target="_blank" rel="noopener">Открыть сайт <svg class="mp-icon"><use href="#i-external"/></svg></a>{% endif %}
+  {% include "admin/color_theme_toggle.html" %}
+  <details class="mp-profile">
+    <summary><span class="mp-avatar">{{ user.get_username|first|upper }}</span><span>{% firstof user.get_short_name user.get_username %}</span><svg class="mp-icon mp-caret"><use href="#i-go"/></svg></summary>
+    <div>
+      {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">Изменить пароль</a>{% endif %}
+      <form id="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">Выйти</button></form>
+    </div>
+  </details>
+</div>
+{% endif %}
+{% endblock %}
+{% block nav-sidebar %}{% include "admin/includes/navigation.html" %}{% endblock %}

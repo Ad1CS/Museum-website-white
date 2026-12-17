@@ -1,39 +1,70 @@
 from django.contrib import admin
+from django.db.models import Value
+from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils.html import format_html
-from .models import Building, MapSettings
+
+from museum.admin_utils import PublishActionsMixin
+from .models import Building, MapSettings, MapYear
+
+
+@admin.register(MapYear)
+class MapYearAdmin(admin.ModelAdmin):
+    list_display = ('year', 'order')
+    list_editable = ('order',)
+    readonly_fields = ('current_image',)
+    fields = ('year', 'current_image', 'image', 'order')
+
+    @admin.display(description='Текущая карта')
+    def current_image(self, obj):
+        if not obj or not obj.pk:
+            return '-'
+        return format_html('<a href="{}" target="_blank">Открыть изображение карты</a>', obj.image_url)
+
+
+def base_map_url():
+    layer = MapYear.objects.first()
+    return layer.image_url if layer else ''
 
 
 @admin.register(Building)
-class BuildingAdmin(admin.ModelAdmin):
+class BuildingAdmin(PublishActionsMixin, admin.ModelAdmin):
     list_display  = ['map_preview_thumb', 'name', 'built_years',
                      'pos_display', 'order', 'published']
     list_display_links = ['map_preview_thumb', 'name']
     list_editable = ['order', 'published']
+    list_filter   = ['published']
     search_fields = ['name', 'description', 'page_title', 'page_subtitle', 'page_description']
     prepopulated_fields = {'slug': ('name',)}
     filter_horizontal   = ['photos']
-    readonly_fields     = ['map_shape_editor', 'cropped_preview']
+    readonly_fields     = ['map_shape_editor', 'cropped_preview', 'manual_crop_tool']
     save_on_top = True
 
     fieldsets = (
         ('Основное', {
-            'fields': ('name', 'slug', 'main_image', 'cropped_preview', 'built_years', 'description', 'published'),
+            'fields': ('name', 'slug', 'main_image', 'built_years', 'description', 'published'),
+        }),
+        ('Кадрирование главного фото', {
+            'classes': ('collapse',),
+            'fields': ('cropped_preview', 'manual_crop_data', 'manual_crop_tool'),
+            'description': 'Область главного фото на странице здания. Чтобы сбросить кадрирование, очистите данные обрезки.',
         }),
         ('Страница здания', {
             'fields': (
                 'page_title',
                 'page_subtitle',
                 'page_image',
+                'page_background',
                 'page_status',
                 'page_description',
             ),
             'description': 'Эти поля управляют публичной страницей здания, которая открывается при клике по зданию на карте.',
         }),
-        ('📸 Галерея (Дополнительные фото)', {
+        ('Дополнительные фотографии', {
             'fields': ('photos',),
-            'description': 'Здесь можно выбрать дополнительные фотографии, которые появятся внизу страницы здания.',
+            'description': 'Фотографии доступны на карте. Первая опубликованная фотография заменяет отсутствующее фото здания.',
         }),
-        ('📐 Позиция и форма на карте', {
+        ('Позиция и форма на карте', {
             'fields': (
                 ('pos_x', 'pos_y'),
                 ('map_left', 'map_top'),
@@ -46,9 +77,10 @@ class BuildingAdmin(admin.ModelAdmin):
         }),
     )
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(base_map_image_url=Value(base_map_url()))
+
     def map_preview_thumb(self, obj):
-        from django.templatetags.static import static
-        bg_url = static('img/newmap2002.webp')
         rotation_style = f'transform:rotate({obj.map_rotation}deg);transform-origin:center;'
         clip_style = f'clip-path:polygon({obj.map_clip_path});' if obj.map_clip_path else ''
         return format_html(
@@ -58,7 +90,7 @@ class BuildingAdmin(admin.ModelAdmin):
             '<div style="position:absolute;left:{l}%;top:{t}%;width:{w}%;height:{h}%;'
             'background:rgba(255,255,255,0.2);border:1px solid #FFFFFF;box-sizing:border-box;{rot}{clip}">'
             '</div></div>',
-            bg=bg_url,
+            bg=obj.base_map_image_url,
             l=obj.map_left, t=obj.map_top,
             w=obj.map_width, h=obj.map_height,
             rot=rotation_style, clip=clip_style,
@@ -81,17 +113,16 @@ class BuildingAdmin(admin.ModelAdmin):
             return "Сначала загрузите изображение"
         
         img_url = obj.main_image.url
-        crop_data = obj.manual_crop_data or "0,0,100,100" # fallback
 
         return format_html('''
 <div style="margin-top:16px; border:1px solid #444; padding:20px; background:#1a1a1a; border-radius:8px; font-family:sans-serif;">
   <div style="font-size:12px;color:#fff;margin-bottom:15px; font-weight:bold; text-transform:uppercase; letter-spacing:0.05em;">
-    Инструмент ручной обрезки фото (16:9)
+    Перемещайте рамку или потяните за правый нижний угол
   </div>
   
   <div id="crop-viewport" style="width:100%; max-width:600px; position:relative; cursor: crosshair; user-select: none; overflow:hidden; border:1px solid #333;">
     <img src="{img_url}" id="crop-source-img" style="width:100%; display:block; opacity:0.6;">
-    <div id="crop-frame" style="position:absolute; border:2px solid #ff4444; box-shadow: 0 0 0 4000px rgba(0,0,0,0.5); cursor:move;">
+    <div id="crop-frame" style="position:absolute; touch-action:none; box-sizing:border-box; border:2px solid #ff4444; box-shadow: 0 0 0 4000px rgba(0,0,0,0.5); cursor:move;">
         <div style="position:absolute; right:-5px; bottom:-5px; width:10px; height:10px; background:#ff4444; cursor:nwse-resize;"></div>
     </div>
   </div>
@@ -112,20 +143,21 @@ class BuildingAdmin(admin.ModelAdmin):
   let isResizing = false;
   let startX, startY, startLeft, startTop, startWidth, startHeight;
 
-  img.onload = () => {{
-    const currentData = dataInput.value || "10,10,80,45";
+  function setFrame() {{
+    const currentData = dataInput.value || "10,10,80,80";
     const [x, y, w, h] = currentData.split(',').map(parseFloat);
     
     frame.style.left = x + '%';
     frame.style.top = y + '%';
     frame.style.width = w + '%';
-    frame.style.height = (w * (9/16) * (img.naturalWidth / img.naturalHeight)) + '%';
-    
-    if (h) frame.style.height = h + '%';
-  }};
+    frame.style.height = h + '%';
+  }}
+  setFrame();
+  dataInput.addEventListener('input', setFrame);
 
-  frame.onmousedown = e => {{
+  frame.onpointerdown = e => {{
     e.preventDefault();
+    frame.setPointerCapture(e.pointerId);
     const rect = frame.getBoundingClientRect();
     if (e.clientX > rect.right - 15 && e.clientY > rect.bottom - 15) {{
         isResizing = true;
@@ -137,7 +169,7 @@ class BuildingAdmin(admin.ModelAdmin):
     startWidth = frame.offsetWidth; startHeight = frame.offsetHeight;
   }};
 
-  window.addEventListener('mousemove', e => {{
+  frame.addEventListener('pointermove', e => {{
     if (!isDragging && !isResizing) return;
     
     const dx = e.clientX - startX;
@@ -152,13 +184,12 @@ class BuildingAdmin(admin.ModelAdmin):
     }} else if (isResizing) {{
         let nw = ((startWidth + dx) / vRect.width) * 100;
         frame.style.width = Math.max(10, Math.min(100 - (frame.offsetLeft/vRect.width*100), nw)) + '%';
-        // Force 16:9 ratio
-        const ratio = (9/16) * (img.naturalWidth / img.naturalHeight);
-        frame.style.height = (parseFloat(frame.style.width) * ratio) + '%';
+        const nh = ((startHeight + dy) / vRect.height) * 100;
+        frame.style.height = Math.max(10, Math.min(100 - (frame.offsetTop/vRect.height*100), nh)) + '%';
     }}
   }});
 
-  window.addEventListener('mouseup', () => {{ isDragging = false; isResizing = false; }});
+  frame.addEventListener('lostpointercapture', () => {{ isDragging = false; isResizing = false; }});
 
   window.applyManualCrop = () => {{
     const x = parseFloat(frame.style.left);
@@ -166,6 +197,7 @@ class BuildingAdmin(admin.ModelAdmin):
     const w = parseFloat(frame.style.width);
     const h = parseFloat(frame.style.height);
     dataInput.value = `${{x.toFixed(2)}},${{y.toFixed(2)}},${{w.toFixed(2)}},${{h.toFixed(2)}}`;
+    dataInput.dispatchEvent(new Event('change', {{bubbles:true}}));
     
     const btn = document.getElementById('crop-apply-btn');
     btn.style.background = "#4CAF50"; btn.innerText = "ОБРЕЗКА ПРИМЕНЕНА! СОХРАНИТЕ ЗДАНИЕ";
@@ -185,8 +217,7 @@ class BuildingAdmin(admin.ModelAdmin):
     pos_display.short_description = 'L / T / W×H / °'
 
     def map_shape_editor(self, obj):
-        from django.templatetags.static import static
-        map_url = static('img/newmap2002.webp')
+        map_url = base_map_url()
         
         # Pre-load existing data
         existing_points = []
@@ -465,6 +496,8 @@ class MapSettingsAdmin(admin.ModelAdmin):
         ('Территория музея (на отдалении)', {
             'fields': (
                 'show_territory',
+                'show_territory_label',
+                'territory_label',
                 ('territory_x', 'territory_y'),
                 ('territory_w', 'territory_h'),
                 'territory_rotation',
@@ -476,6 +509,11 @@ class MapSettingsAdmin(admin.ModelAdmin):
         }),
     )
     readonly_fields = ['map_shape_editor']
+    save_on_top = True
+
+    def changelist_view(self, request, extra_context=None):
+        # A single settings page: open it straight away instead of a one-row list.
+        return redirect(reverse('admin:mapblock_mapsettings_change', args=[MapSettings.get().pk]))
 
     def has_add_permission(self, request):
         return not MapSettings.objects.exists()
@@ -484,8 +522,7 @@ class MapSettingsAdmin(admin.ModelAdmin):
         return False
 
     def map_shape_editor(self, obj):
-        from django.templatetags.static import static
-        map_url = static('img/newmap2002.webp')
+        map_url = base_map_url()
         
         # Pre-load existing data
         existing_points = []

@@ -1,25 +1,44 @@
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import permission_required
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Count, Max, Q
+from django.forms import ImageField
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
 from django.views.generic import ListView, DetailView
-from django.db.models import Max, Q
-from .models import FondItem, Fund, ArchiveCase, ItemType, Period
+
+from apps.gallery.models import Album, Media as GalleryMedia
+from .models import FondItem, Fund, ArchiveCase, ItemType, FundPeriod
+from museum.mixins import StaffDraftPreviewMixin
 
 
-PERIOD_NAV = [
-    {'value': Period.P1880, 'label': 'старая бойня', 'years': '1880–1931'},
-    {'value': Period.P1931, 'label': 'период строительства и довоенной эксплуатации', 'years': '1931–1941'},
-    {'value': Period.P1941, 'label': 'война', 'years': '1941–1945'},
-    {'value': Period.P1945, 'label': 'послевоенное развитие', 'years': '1945–1991'},
-    {'value': Period.P1991, 'label': 'постсоветский период', 'years': '1991–2007'},
-    {'value': Period.P2007, 'label': 'наши дни', 'years': '2007–н.д.'},
-]
+def _media_entry(image, media_type, caption, year, photographer, video_embed='', video_file=None):
+    """One slide for the item page and its lightbox.
+
+    ``src`` (the original) is shown full-screen in the lightbox; the page itself shows
+    resized copies of ``image``.
+    """
+    return {
+        'image': image,
+        'src': image.url if image else '',
+        'type': media_type,
+        'caption': caption,
+        'year': year,
+        'photographer': photographer,
+        'fond_url': '',
+        'video_embed': video_embed or '',
+        'video_file': video_file.url if video_file else '',
+    }
 
 
 class CatalogView(ListView):
     template_name = 'fond/catalog.html'
     context_object_name = 'items'
-    paginate_by = 24
+    # No pagination: the catalog design has no page links, so every item is listed.
 
     def get_queryset(self):
-        qs = FondItem.objects.filter(published=True).select_related('fund')
+        qs = FondItem.objects.filter(published=True).select_related('fund', 'period')
         q = self.request.GET.get('q', '')
         item_type = self.request.GET.get('type', '')
         period = self.request.GET.get('period', '')
@@ -35,13 +54,12 @@ class CatalogView(ListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx['item_types'] = ItemType.choices
-        ctx['periods'] = Period.choices
         ctx['q'] = self.request.GET.get('q', '')
         ctx['selected_type'] = self.request.GET.get('type', '')
         ctx['selected_period'] = self.request.GET.get('period', '')
         ctx['total_count'] = FondItem.objects.filter(published=True).count()
         ctx['view_mode'] = 'catalog'
-        ctx['period_nav'] = PERIOD_NAV
+        ctx['period_nav'] = FundPeriod.objects.all()
         return ctx
 
 
@@ -51,7 +69,7 @@ class FundsListView(ListView):
     model = Fund
 
     def get_queryset(self):
-        qs = Fund.objects.all()
+        qs = Fund.objects.annotate(public_items_count=Count('items', filter=Q(items__published=True)))
         q = self.request.GET.get('q', '')
         period = self.request.GET.get('period', '')
         if q:
@@ -63,7 +81,7 @@ class FundsListView(ListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx['view_mode'] = 'funds'
-        ctx['period_nav'] = PERIOD_NAV
+        ctx['period_nav'] = FundPeriod.objects.all()
         ctx['q'] = self.request.GET.get('q', '')
         ctx['selected_period'] = self.request.GET.get('period', '')
         return ctx
@@ -80,11 +98,11 @@ class FundDetailView(DetailView):
         personal_owner = self.object.personal_fund_of.filter(published=True).first()
         ctx['personal_owner'] = personal_owner
         item_order = ['created_at', 'pk'] if personal_owner else ['period', 'title']
-        ctx['items'] = self.object.items.filter(published=True).order_by(*item_order)
+        ctx['items'] = self.object.items.filter(published=True).select_related('period').order_by(*item_order)
         return ctx
 
 
-class FondItemDetailView(DetailView):
+class FondItemDetailView(StaffDraftPreviewMixin, DetailView):
     template_name = 'fond/item_detail.html'
     model = FondItem
     context_object_name = 'item'
@@ -95,56 +113,31 @@ class FondItemDetailView(DetailView):
         item = self.object
         gallery_media = item.gallery_photos.filter(published=True).order_by('order', 'created_at')
         media_items = []
+        if item.video_file or item.video_url:
+            media_items.append(_media_entry(item.image, 'video', item.title, item.display_year,
+                                            item.author, item.embed_url, item.video_file))
         if item.image:
-            media_items.append({
-                'src': item.image.url,
-                'type': 'photo',
-                'caption': item.title,
-                'year': item.display_year,
-                'photographer': item.author,
-                'fond_url': '',
-                'video_embed': '',
-            })
+            media_items.append(_media_entry(item.image, 'photo', item.title, item.display_year, item.author))
+        for photo in item.media.all():
+            media_items.append(_media_entry(photo.image, 'photo', photo.description, item.display_year, item.author))
         for media in gallery_media:
-            if media.image and (not item.image or media.image.name != item.image.name):
-                media_items.append({
-                    'src': media.image.url,
-                    'type': media.media_type,
-                    'caption': media.caption,
-                    'year': media.date_text,
-                    'photographer': media.photographer,
-                    'fond_url': '',
-                    'video_embed': media.embed_url or '',
-                })
+            if (media.is_video and (media.video_file or media.video_url)) or (
+                media.image and media.image.name != item.image.name
+            ):
+                media_items.append(_media_entry(
+                    media.image, media.media_type, media.caption, media.date_text,
+                    media.photographer, media.embed_url, media.video_file,
+                ))
         if item.back_image:
-            media_items.append({
-                'src': item.back_image.url,
-                'type': 'photo',
-                'caption': 'Оборотная сторона',
-                'year': item.display_year,
-                'photographer': item.author,
-                'fond_url': '',
-                'video_embed': '',
-            })
-        ctx['album_media'] = gallery_media
+            media_items.append(_media_entry(
+                item.back_image, 'photo', 'Оборотная сторона', item.display_year, item.author,
+            ))
         ctx['media_items'] = media_items
         ctx['first_media'] = media_items[0] if media_items else None
         ctx['additional_media'] = media_items[1:]
         ctx['has_multiple_media'] = len(media_items) > 1
-        ctx['main_media_index'] = 0 if media_items else None
-        ctx['back_media_index'] = len(media_items) - 1 if item.back_image else None
         ctx['detail_text_rows'] = item.detail_text_rows_for_page()
         ctx['register_text'] = item.display_register_text
-        inventory = item.archive_case.inventory if item.archive_case_id else None
-        ctx['fond_inventory_label'] = inventory.number if inventory else ''
-        ctx['fond_case_label'] = item.archive_case.number if item.archive_case_id else ''
-        ctx['kp_number_display'] = (
-            item.inventory_number.replace('КП', '').strip()
-            if item.inventory_number else item.kp_number
-        )
-        ctx['related_items'] = FondItem.objects.filter(
-            fund=self.object.fund, published=True
-        ).exclude(pk=self.object.pk)[:4]
         return ctx
 
 
@@ -153,23 +146,32 @@ class CaseDetailView(DetailView):
     model = ArchiveCase
     context_object_name = 'case'
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['items'] = self.object.items.filter(published=True)
+        return ctx
 
-from django.contrib.admin.views.decorators import staff_member_required
-from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
 
 @staff_member_required
+@permission_required('fond.change_fonditem', raise_exception=True)
+@transaction.atomic
 def bulk_upload_do(request, item_id):
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
-    from apps.gallery.models import Album, Media as GalleryMedia
-    from .models import FondItem
     item = get_object_or_404(FondItem, pk=item_id)
     images = request.FILES.getlist('images')
+    if not images:
+        return JsonResponse({'error': 'Выберите фотографии.'}, status=400)
+    image_field = ImageField()
+    try:
+        for image in images:
+            image_field.clean(image)
+    except ValidationError as error:
+        return JsonResponse({'error': ' '.join(error.messages)}, status=400)
     album_title = f'Фонд #{item.pk}: {item.title[:90]}'
     album, _ = Album.objects.get_or_create(
         title=album_title,
-        defaults={'published': True, 'description': f'Фотографии предмета фонда: {item.title}'},
+        defaults={'published': item.published, 'description': f'Фотографии предмета фонда: {item.title}'},
     )
     max_order = GalleryMedia.objects.filter(album=album).aggregate(value=Max('order'))['value'] or 0
     created = []

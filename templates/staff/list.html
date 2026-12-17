@@ -1,61 +1,51 @@
 {% extends "base/base.html" %}
 {% load static %}
 
-{% block section_name %}отдел кадров >>> личная карточка{% endblock %}
-{% block title %}Отдел кадров{% endblock %}
-{% block meta_description %}Staff archive of the digital museum of the Leningrad Meat Processing Plant named after S.M. Kirov: employees, biographies, positions, and related fonds.{% endblock %}
-{% block body_class %}class="page-staff-list page-card-scroll-page"{% endblock %}
+{% block section_name %}{{ sections.staff.menu_label|default:sections.staff.title }}{% endblock %}
+{% block title %}{{ sections.staff.title }}{% endblock %}
+{% block meta_description %}{{ sections.staff.description }}{% endblock %}
+{% block body_class %}class="page page--staff page--screen" style="background-image: url('{{ background_url }}')"{% endblock %}
 {% block extra_head %}
-<link rel="preload" href="{% static 'img/staffBG.webp' %}?v=2" as="image" type="image/webp" fetchpriority="high">
+<link rel="preload" href="{{ background_url }}" as="image" fetchpriority="high">
 {% endblock %}
 
 {% block header_search %}
-<form class="header-search" method="get" role="search">
-  <input type="text" name="q" placeholder="поиск &gt;&gt;&gt;" value="{{ q }}" aria-label="Поиск по сотрудникам">
+<form class="site-search" method="get" role="search">
+  <input type="text" name="q" placeholder="{{ copy.search }}" value="{{ q }}" aria-label="Поиск по сотрудникам">
   {% if selected_letter %}<input type="hidden" name="letter" value="{{ selected_letter }}">{% endif %}
 </form>
 {% endblock %}
 
 {% block content %}
-<div class="staff-alpha" role="navigation" aria-label="Алфавитный указатель">
+<nav class="staff-alphabet" aria-label="Алфавитный указатель">
   {% for letter in alphabet %}
-  <a href="{% if selected_letter == letter %}{% url 'staff:list' %}{% else %}?letter={{ letter }}{% endif %}"
-     class="alpha-btn {% if letter in available_letters %}has-entries{% endif %} {% if selected_letter == letter %}active{% endif %}"
-     data-no-page-transition="true"
-     {% if letter not in available_letters %}aria-disabled="true"{% endif %}>
-    {{ letter|lower }}
-  </a>
+  {% if letter in available_letters %}
+  <a href="{% url 'staff:list' %}?{% if q %}q={{ q|urlencode }}&amp;{% endif %}{% if selected_letter != letter %}letter={{ letter }}{% endif %}"
+     {% if selected_letter == letter %}class="active" aria-current="true"{% endif %}>{{ letter|lower }}</a>
+  {% else %}<span>{{ letter|lower }}</span>{% endif %}
   {% endfor %}
-</div>
+</nav>
+<div class="staff-alphabet-rule"></div>
 
-<div class="staff-table">
+<div class="plate-list plate-list--staff" aria-label="Сотрудники">
   {% for member in members %}
-  <a href="{{ member.get_absolute_url }}" class="staff-row" data-no-page-transition="true">
-    <div class="sr-id">
-      <span>{{ member.card_id }}</span>
-    </div>
-
-    <div class="sr-name">
-      <div class="sr-last">{{ member.last_name }}</div>
-      <div class="sr-first">{{ member.first_name }}{% if member.patronymic %} {{ member.patronymic }}{% endif %}</div>
-    </div>
-
-    <div class="sr-years-cell">
-      {{ member.life_display }}
-    </div>
-
-    <div class="sr-positions">
+  <a href="{{ member.get_absolute_url }}" class="plate staff-plate">
+    {% if member.card_id %}<span class="plate__code">{{ member.card_id }}</span>{% endif %}
+    <h2 class="staff-plate__last">{{ member.last_name }}</h2>
+    <span class="staff-plate__first">{{ member.first_name }}{% if member.patronymic %} {{ member.patronymic }}{% endif %}</span>
+    <span class="staff-plate__life">{% with life=member.life_display %}{% if life|slice:":4" == "род." %}<i>род.</i> {{ life|slice:"4:" }}{% else %}{{ life|default:"-" }}{% endif %}{% endwith %}</span>
+    <span class="staff-plate__positions">
       {% for position in member.positions %}
-      <div class="sr-position">
-        <div class="sr-position-title">{{ position.title }}</div>
-        {% if position.department %}<div class="sr-position-dept">{{ position.department }}</div>{% endif %}
-        {% if position.period %}<div class="sr-position-years">{{ position.period }}</div>{% endif %}
-      </div>
+      <span class="staff-plate__position">
+        <span class="staff-plate__role">{{ position.title }}{% if position.department %}{% if position.title|wordcount == 1 %}<br>{% else %} {% endif %}{{ position.department }}{% endif %}</span>
+        {% if position.period %}<span class="staff-plate__period">{{ position.period }}</span>{% endif %}
+      </span>
       {% endfor %}
-    </div>
+    </span>
   </a>
   {% empty %}
-  <div class="empty-state"><p>Сотрудники не найдены.</p></div>
+  <p class="plate-list__empty">{{ copy.no_staff }}</p>
   {% endfor %}
 </div>
+<div class="page-bottom-rule page-bottom-rule--staff"></div>
 {% endblock %}

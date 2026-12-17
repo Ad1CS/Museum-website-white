@@ -1,67 +1,51 @@
 {% extends "base/base.html" %}
-{% load static %}
+{% load static thumbnails %}
 
-{% block body_class %}class="page-fond-dark page-fond-item-detail"{% endblock %}
+{% block body_class %}class="page page--fond page--screen"{% if sections.fond.background %} style="background-image:url('{{ sections.fond.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
 {% block section_name %}<span>{{ item.detail_path_text }}</span>{% endblock %}
 {% block title %}Предмет: {{ item.title }}{% endblock %}
 {% block meta_description %}{{ item.description|striptags|truncatechars:155|default:item.title }}{% endblock %}
 
 {% block extra_head %}
-<link rel="preload" href="{% static 'fond/fondBG.webp' %}?v=2" as="image" type="image/webp" fetchpriority="high">
+{% if sections.fond.background %}<link rel="preload" href="{{ sections.fond.background.url }}" as="image">{% else %}<link rel="preload" href="{% static 'img/bg/fond.webp' %}" as="image" type="image/webp" fetchpriority="high">{% endif %}
 {% endblock %}
 
 {% block header_search %}
-<form class="header-search" action="{% url 'fond:catalog' %}" method="get" role="search">
-  <input type="text" name="q" placeholder="поиск &gt;&gt;&gt;" aria-label="Поиск по фонду">
+<form class="site-search" action="{% url 'fond:catalog' %}" method="get" role="search">
+  <input type="text" name="q" placeholder="{{ copy.search }}" aria-label="Поиск по фонду">
 </form>
 {% endblock %}
 
 {% block content %}
-<section class="fond-item-show">
-  {% if register_text %}
-  <div class="fond-item-register-line">{{ register_text }}</div>
+<section class="exhibit lightbox-hides{% if has_multiple_media %} exhibit--gallery{% endif %}">
+  {% if register_text %}<p class="exhibit__register">{{ register_text }}</p>{% endif %}
+  <h1 class="exhibit__title">{{ item.title }}</h1>
+
+  <button class="exhibit__photo" type="button" {% if first_media %}onclick="openMuseumLightbox(0)"{% endif %}>
+    {% if first_media.image %}
+      <img src="{{ first_media.image|thumbnail:"1020x860" }}" alt="{{ item.title }}" fetchpriority="high">
+    {% elif first_media.type != 'video' %}
+      <span>{{ item.empty_media_text }}</span>
+    {% endif %}
+    {% if first_media.type == 'video' %}<span class="exhibit__play">{{ copy.video }}</span>{% endif %}
+  </button>
+
+  {% if has_multiple_media %}
+  <button class="exhibit__next" type="button" onclick="openMuseumLightbox(1)" aria-label="Следующее изображение">&gt;</button>
+  {% for media in additional_media %}{% if forloop.first and media.src %}
+  <button class="exhibit__thumb" type="button" onclick="openMuseumLightbox({{ forloop.counter }})">
+    <img src="{{ media.image|thumbnail:"260x220" }}" alt="{{ media.caption|default:item.title }}" decoding="async">
+  </button>
+  {% endif %}{% endfor %}
   {% endif %}
 
-  <h1 class="fond-item-show-title">{{ item.title }}</h1>
-
-  <div class="fond-item-show-grid {% if has_multiple_media %}has-multiple{% endif %}">
-    <div class="fond-item-media-wrap">
-      <button class="fond-item-main-photo" type="button" {% if first_media %}onclick="openMuseumLightbox(0)"{% endif %}>
-        {% if first_media %}
-          <img src="{{ first_media.src }}" alt="{{ item.title }}">
-        {% elif item.image %}
-          <img src="{{ item.image.url }}" alt="{{ item.title }}">
-        {% else %}
-          <span>{{ item.empty_media_text }}</span>
-        {% endif %}
-      </button>
-
-      {% if has_multiple_media %}
-      <div class="fond-item-side-media">
-        <button class="fond-item-next-mark" type="button" onclick="openMuseumLightbox(1)" aria-label="Следующее изображение">&gt;</button>
-        {% for media in additional_media %}
-          {% if forloop.first and media.src %}
-          <button class="fond-item-side-thumb" type="button" onclick="openMuseumLightbox({{ forloop.counter }})">
-            <img src="{{ media.src }}" alt="{{ media.caption|default:item.title }}">
-          </button>
-          {% endif %}
-        {% endfor %}
-      </div>
-      {% endif %}
-    </div>
-
-    <article class="fond-item-show-meta">
-      {% for row in detail_text_rows %}
-      <p class="{% if forloop.last %}fond-item-annotation{% endif %}">
-        <strong>{{ row.label }}{% if row.label %}:{% endif %}</strong>
-        {{ row.value|linebreaksbr }}
-      </p>
-      {% endfor %}
-    </article>
-  </div>
-
-  <div class="fond-item-show-rule"></div>
+  <dl class="exhibit__meta">
+    {% for row in detail_text_rows %}
+    <div><dt>{{ row.label }}{% if row.label %}:{% endif %}</dt> <dd>{{ row.value|linebreaksbr }}</dd></div>
+    {% endfor %}
+  </dl>
 </section>
+<div class="page-bottom-rule"></div>
 
 <script>
   window.museumMediaItems = [
@@ -73,10 +57,11 @@
       year: "{{ media.year|escapejs }}",
       photographer: "{{ media.photographer|escapejs }}",
       fondUrl: "{{ media.fond_url|escapejs }}",
-      videoEmbed: "{{ media.video_embed|escapejs }}"
+      videoEmbed: "{{ media.video_embed|escapejs }}",
+      videoFile: "{{ media.video_file|escapejs }}"
     },
     {% endfor %}
   ];
 </script>
-{% include "includes/media_lightbox.html" %}
 {% endblock %}
+{% block footer %}{% include "includes/media_lightbox.html" %}{% endblock %}

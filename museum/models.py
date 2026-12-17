@@ -1,11 +1,61 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Max
+from django.urls import reverse
 
 
 def page_background_upload_to(instance, filename):
     page = getattr(instance, 'page', 'home') or 'home'
     return f'page-backgrounds/{page}/{filename}'
+
+
+class SitePage(models.Model):
+    """Built-in pages have a fixed route. Editors can also publish standalone pages."""
+    route = models.CharField(max_length=80, unique=True, null=True, editable=False)
+    title = models.CharField('Название страницы', max_length=180)
+    menu_label = models.CharField('Подпись в меню', max_length=48, blank=True,
+                                  help_text='Оставьте пустым, чтобы убрать ссылку из меню.')
+    order = models.PositiveIntegerField('Порядок в меню', default=100)
+    description = models.TextField('Описание для поисковых систем', blank=True)
+    body = models.TextField('Текст страницы', blank=True)
+    logo = models.ImageField('Логотип музея', upload_to='site/logo/', blank=True)
+    background = models.ImageField('Фоновое изображение', upload_to='site/backgrounds/', blank=True,
+                                   help_text='Очистите поле, чтобы вернуть исходный фон.')
+    published = models.BooleanField('Опубликовано', default=True)
+
+    class Meta:
+        ordering = ['order', 'pk']
+        verbose_name = 'Страница'
+        verbose_name_plural = 'Страницы и меню'
+
+    def __str__(self):
+        return self.title
+
+    def get_absolute_url(self):
+        if self.route:
+            return reverse(self.route)
+        return reverse('page', args=[self.pk])
+
+    @property
+    def history_ratio(self):
+        if self.background:
+            return f'{self.background.width}/{self.background.height}'
+        return '1400/8814'
+
+
+class PageText(models.Model):
+    page = models.ForeignKey(SitePage, on_delete=models.CASCADE, related_name='labels')
+    key = models.CharField(max_length=60, unique=True, editable=False)
+    label = models.CharField('Где отображается', max_length=120)
+    text = models.TextField('Текст')
+
+    class Meta:
+        ordering = ['pk']
+        verbose_name = 'Подпись'
+        verbose_name_plural = 'Тексты на странице'
+
+    def __str__(self):
+        return self.label
 
 
 class HomeBackground(models.Model):

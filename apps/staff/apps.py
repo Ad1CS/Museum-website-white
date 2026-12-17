@@ -1,4 +1,4 @@
 from django.apps import AppConfig
 class StaffConfig(AppConfig):
     name = 'apps.staff'
-    verbose_name = 'Сотрудники'
+    verbose_name = 'Отдел кадров'

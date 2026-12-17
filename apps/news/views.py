@@ -1,5 +1,6 @@
 from django.views.generic import ListView, DetailView
 from .models import NewsPost
+from museum.mixins import StaffDraftPreviewMixin
 
 
 class NewsListView(ListView):
@@ -9,7 +10,7 @@ class NewsListView(ListView):
     queryset = NewsPost.objects.filter(published=True)
 
 
-class NewsDetailView(DetailView):
+class NewsDetailView(StaffDraftPreviewMixin, DetailView):
     template_name = 'news/detail.html'
     model = NewsPost
     context_object_name = 'post'

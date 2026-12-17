@@ -1,63 +1,48 @@
 {% extends "base/base.html" %}
 {% load static %}
 
-{% block body_class %}class="page-fond-dark page-card-scroll-page page-fond-index page-fond-catalog"{% endblock %}
-{% block section_name %}<span>фонд &gt;&gt;&gt; каталог</span>{% endblock %}
-{% block title %}Фонд — Каталог{% endblock %}
-{% block meta_description %}Catalog of museum collection items from the Leningrad Meat Processing Plant named after S.M. Kirov: documents, photos, videos, and objects.{% endblock %}
+{% block body_class %}class="page page--fond page--screen"{% if sections.fond.background %} style="background-image:url('{{ sections.fond.background.url }}') !important;background-size:cover"{% endif %}{% endblock %}
+{% block section_name %}<span>{{ sections.fond.menu_label|default:sections.fond.title }} &gt;&gt;&gt; {{ copy.catalog }}</span>{% endblock %}
+{% block title %}{{ sections.fond.title }}{% endblock %}
+{% block meta_description %}{{ sections.fond.description }}{% endblock %}
 
 {% block extra_head %}
-<link rel="preload" href="{% static 'fond/fondBG.webp' %}?v=2" as="image" type="image/webp" fetchpriority="high">
+{% if sections.fond.background %}<link rel="preload" href="{{ sections.fond.background.url }}" as="image">{% else %}<link rel="preload" href="{% static 'img/bg/fond.webp' %}" as="image" type="image/webp" fetchpriority="high">{% endif %}
 {% endblock %}
 
 {% block header_search %}
-<form class="header-search" action="{% url 'fond:catalog' %}" method="get" role="search">
+<form class="site-search" action="{% url 'fond:catalog' %}" method="get" role="search">
   {% if selected_period %}<input type="hidden" name="period" value="{{ selected_period }}">{% endif %}
   {% if selected_type %}<input type="hidden" name="type" value="{{ selected_type }}">{% endif %}
-  <input type="text" name="q" placeholder="поиск &gt;&gt;&gt;" value="{{ q }}" aria-label="Поиск по каталогу фонда">
+  <input type="text" name="q" placeholder="{{ copy.search }}" value="{{ q }}" aria-label="Поиск по каталогу фонда">
 </form>
 {% endblock %}
 
 {% block content %}
-<section class="fond-index-page">
-  <h1 class="fond-mode-title" aria-label="Переключатель раздела фонда">
-    <a href="{% url 'fond:catalog' %}{% if selected_period %}?period={{ selected_period }}{% endif %}" class="active">Каталог</a>
-    <span class="divider">/</span>
-    <a href="{% url 'fond:funds_list' %}{% if selected_period %}?period={{ selected_period }}{% endif %}">фонды</a>
-  </h1>
+<h1 class="page-title">
+  <a href="{% url 'fond:catalog' %}{% if selected_period %}?period={{ selected_period }}{% endif %}" class="active" aria-current="page">{{ copy.catalog }}</a> /
+  <a href="{% url 'fond:funds_list' %}{% if selected_period %}?period={{ selected_period }}{% endif %}">{{ copy.funds }}</a>
+</h1>
 
-  <div class="archive-flow-list" aria-label="Каталог предметов фонда">
-    {% for item in items %}
-    <a href="{{ item.get_absolute_url }}" class="archive-plate">
-      <div class="archive-plate__left">
-        <div class="archive-plate__code">{{ item.inventory_number|default:item.kp_number|default:"К" }}</div>
-        <div class="archive-plate__years">{{ item.display_year|default:item.get_period_display }}</div>
-      </div>
-      <div class="archive-plate__body">
-        <h2 class="archive-plate__title">{{ item.title }}</h2>
-        <p class="archive-plate__desc">
-          {{ item.kp_number|default:item.inventory_number }}
-        </p>
-      </div>
-      <div class="archive-plate__stats">
-        <span>{% if item.pages %}{{ item.pages }} с.{% endif %}</span>
-        <span>{{ item.acquisition_date|date:"d.m.y" }}</span>
-        <span>{% if item.fund %}{{ item.fund.code }}{% else %}предмет фонда{% endif %}</span>
-      </div>
-    </a>
-    {% empty %}
-    <div class="archive-empty-state">Предметы для выбранного периода пока не добавлены.</div>
-    {% endfor %}
-  </div>
-</section>
+<div class="plate-list plate-list--catalog" aria-label="Каталог предметов фонда">
+  {% for item in items %}
+  <a href="{{ item.get_absolute_url }}" class="plate">
+    <span class="plate__code">{{ item.inventory_number|default:item.kp_number|default:"К" }}</span>
+    <h2 class="plate__title">{{ item.title }}</h2>
+    <span class="plate__top-right">{% if item.pages %}{{ item.pages }} с.{% endif %}</span>
+    <span class="plate__years">{{ item.display_year|default:item.get_period_display }}</span>
+    <span class="plate__desc">{{ item.kp_number|default:item.inventory_number }}</span>
+    <span class="plate__bottom-right">{{ item.acquisition_date|date:"d.m.y" }}</span>
+  </a>
+  {% empty %}
+  <p class="plate-list__empty">{{ copy.no_items }}</p>
+  {% endfor %}
+</div>
 
-<nav class="fond-period-nav" aria-label="Исторические периоды фонда">
+<nav class="period-nav" aria-label="Исторические периоды фонда">
   {% for period in period_nav %}
-    <a href="{% if selected_period == period.value %}{% url 'fond:catalog' %}{% if q or selected_type %}?{% if q %}q={{ q|urlencode }}{% endif %}{% if selected_type %}{% if q %}&amp;{% endif %}type={{ selected_type }}{% endif %}{% endif %}{% else %}?period={{ period.value }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if selected_type %}&amp;type={{ selected_type }}{% endif %}{% endif %}"
-       class="{% if selected_period == period.value %}active{% endif %}">
-      {{ period.label }} ({{ period.years }})
-    </a>
-    {% if not forloop.last %}<span class="period-separator">/</span>{% endif %}
+  <a href="{% if selected_period == period.value %}{% url 'fond:catalog' %}{% if q or selected_type %}?{% if q %}q={{ q|urlencode }}{% endif %}{% if selected_type %}{% if q %}&amp;{% endif %}type={{ selected_type }}{% endif %}{% endif %}{% else %}?period={{ period.value }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if selected_type %}&amp;type={{ selected_type }}{% endif %}{% endif %}"{% if selected_period == period.value %} class="active"{% endif %}>{{ period.label }} ({{ period.years }})</a>{% if not forloop.last %} / {% endif %}
   {% endfor %}
 </nav>
+<div class="page-bottom-rule"></div>
 {% endblock %}

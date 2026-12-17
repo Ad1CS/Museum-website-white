@@ -1,0 +1,29 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/history-editor.css' %}?v=3">
+<div class="ht-tools" role="group" aria-label="Положение текста">
+  <button type="button" class="mp-btn" id="ht-find">К тексту</button>
+  <button type="button" class="mp-btn" id="ht-place" aria-pressed="false">Поставить текст</button>
+  <button type="button" class="mp-btn" id="ht-undo" title="Отменить перемещение" aria-label="Отменить перемещение" disabled>↶</button>
+  <select id="ht-zoom" aria-label="Масштаб ленты">
+    <option value="1">По ширине</option>
+    <option value="1.5">150%</option>
+    <option value="2">200%</option>
+    <option value="3">300%</option>
+  </select>
+</div>
+<div id="ht-editor" data-block="{{ original.pk|stringformat:'d' }}">
+  <div id="ht-scroll" tabindex="0" aria-label="Лента времени">
+    <div id="ht-canvas">
+      <iframe id="mp-preview-frame" title="Лента времени" tabindex="-1" inert></iframe>
+      <div id="ht-box" tabindex="0" role="group" aria-label="Перетащите текст или двигайте его стрелками" hidden>
+        <span id="ht-resize" title="Изменить ширину"></span>
+      </div>
+    </div>
+  </div>
+  <div id="ht-map" role="slider" tabindex="0" aria-label="Прокрутка ленты" aria-orientation="vertical"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" title="Нажмите для перехода по ленте">
+    <div id="ht-view"></div><div id="ht-marker"></div>
+  </div>
+</div>
+<textarea id="ht-mobile-text" rows="2" aria-label="Текст на ленте" placeholder="Введите текст на ленте"></textarea>
+<script src="{% static 'js/history-editor.js' %}?v=4" defer></script>

@@ -1,12 +1,29 @@
 from urllib.parse import urlparse
 
+from django.conf import settings
+from django.db import DatabaseError
 from django.shortcuts import redirect, render
-from django.views.generic import TemplateView
-from apps.news.models import NewsPost
+from django.views.static import serve
+from django.views.generic import DetailView, TemplateView
+
 from apps.fond.models import FondItem
-from apps.gallery.models import Photo
 from apps.history.models import HistoryTextBlock
-from .models import HomeBackground, HomeBackgroundSettings
+from .models import HomeBackground, HomeBackgroundSettings, SitePage
+from .thumbnails import thumbnail_url
+
+HOME_BACKGROUND_SIZE = '2560x1440'
+# Uploads never replace an existing file (Django renames them instead), so a media
+# URL always points at the same bytes and browsers can keep it for a week.
+MEDIA_CACHE_CONTROL = 'public, max-age=604800'
+
+
+class PageView(DetailView):
+    template_name = 'base/page.html'
+    context_object_name = 'page'
+
+    def get_queryset(self):
+        pages = SitePage.objects.filter(route__isnull=True)
+        return pages if self.request.user.is_staff else pages.filter(published=True)
 
 
 class HomeView(TemplateView):
@@ -14,32 +31,24 @@ class HomeView(TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['latest_news'] = list(NewsPost.objects.filter(published=True).order_by('-date')[:3])
-        ctx['recent_items'] = list(FondItem.objects.filter(published=True).select_related('fund').order_by('-created_at')[:6])
-        ctx['random_photos'] = list(Photo.objects.filter(published=True).order_by('-created_at')[:8])
+        ctx['recent_items'] = list(FondItem.objects.filter(published=True).order_by('-created_at')[:6])
         try:
-            backgrounds = list(HomeBackground.objects.filter(active=True).only('image', 'title').order_by('order', '-created_at'))
-        except Exception:
+            backgrounds = list(HomeBackground.objects.filter(active=True).only('image').order_by('order', '-created_at'))
+        except DatabaseError:
             backgrounds = []
 
-        urls = []
-        seen_urls = set()
-        for background in backgrounds:
-            try:
-                url = background.image.url
-            except ValueError:
-                continue
-            if url not in seen_urls:
-                seen_urls.add(url)
-                urls.append(url)
+        # Full-screen backgrounds are served as 2560px WebP copies, not the raw uploads.
+        urls = list(dict.fromkeys(
+            url for url in (thumbnail_url(bg.image, HOME_BACKGROUND_SIZE) for bg in backgrounds) if url
+        ))
 
         try:
-            settings = HomeBackgroundSettings.objects.first()
-        except Exception:
-            settings = None
+            slideshow = HomeBackgroundSettings.objects.first()
+        except DatabaseError:
+            slideshow = None
 
-        interval_seconds = settings.interval_seconds if settings else 8
-        slideshow_enabled = bool(settings and settings.enabled and len(urls) > 1)
+        interval_seconds = slideshow.interval_seconds if slideshow else 8
+        slideshow_enabled = bool(slideshow and slideshow.enabled and len(urls) > 1)
         ctx['home_background_urls'] = urls
         ctx['home_background_slideshow_enabled'] = slideshow_enabled
         ctx['home_background_interval_ms'] = max(2, interval_seconds) * 1000
@@ -51,9 +60,11 @@ class HistoryTimelineView(TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['history_text_blocks'] = list(
-            HistoryTextBlock.objects.filter(published=True).order_by('order', 'id')
-        )
+        blocks = HistoryTextBlock.objects.filter(published=True)
+        preview = getattr(self.request, 'preview_object', None)
+        if isinstance(preview, HistoryTextBlock):
+            blocks |= HistoryTextBlock.objects.filter(pk=preview.pk)
+        ctx['history_text_blocks'] = list(blocks.order_by('order', 'id'))
         return ctx
 
 
@@ -91,3 +102,9 @@ def page_404(request):
 
 def legacy_404_preview_redirect(request):
     return redirect('page_404', permanent=True)
+
+
+def serve_media(request, path):
+    response = serve(request, path, document_root=settings.MEDIA_ROOT)
+    response['Cache-Control'] = MEDIA_CACHE_CONTROL
+    return response

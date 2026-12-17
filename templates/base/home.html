@@ -1,13 +1,11 @@
 {% extends "base/base.html" %}
-{% load static %}
+{% load static thumbnails %}
+{% block body_class %}class="page-home"{% endblock %}
 {% block extra_head %}
 {% if home_background_urls %}
 <link rel="preload" href="{{ home_background_urls.0 }}" as="image" fetchpriority="high">
 <style>
-  .hero-area {
-    background-image: none !important;
-    overflow: hidden;
-  }
+  .hero-area { background-image: none; }
 
   .home-bg-layer {
     position: absolute;
@@ -43,11 +41,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
   const layers = Array.from(hero.querySelectorAll('.home-bg-layer'));
   if (layers.length < 2) return;
-
-  urls.slice(1).forEach(function (url) {
-    const image = new Image();
-    image.src = url;
-  });
 
   let currentIndex = 0;
   let activeLayerIndex = 0;
@@ -87,19 +80,34 @@ document.addEventListener('DOMContentLoaded', function () {
     activeLayerIndex = nextLayerIndex;
   }
 
-  window.setInterval(function () {
-    if (!deck.length) {
-      deck = buildDeck(currentIndex);
-    }
-    showBackground(deck.shift());
-  }, interval);
+  // Only fetch the next slide, shortly before it is due.
+  function queueSlide() {
+    if (!deck.length) deck = buildDeck(currentIndex);
+    const next = deck.shift();
+    const lead = Math.min(2000, interval / 2);
+    window.setTimeout(function () {
+      const image = new Image();
+      image.fetchPriority = 'low';
+      const ready = new Promise(resolve => {
+        image.onload = () => resolve(true);
+        image.onerror = () => resolve(false);
+        image.src = urls[next];
+      });
+      window.setTimeout(async function () {
+        if (await ready) showBackground(next);
+        queueSlide();
+      }, lead);
+    }, interval - lead);
+  }
+  queueSlide();
 });
 </script>
 {% endif %}
 {% endblock %}
-{% block title %}Ленинградский мясокомбинат им. С. М. Кирова – Цифровой музей{% endblock %}
+{% block title %}{{ sections.home.title }}{% endblock %}
+{% block section_name %}{{ sections.home.menu_label|default:sections.home.title }}{% endblock %}
 {% block title_suffix %}{% endblock %}
-{% block meta_description %}Музей трудовой и воинской славы Ленинградского мясокомбината им. С. М. Кирова{% endblock %}
+{% block meta_description %}{{ sections.home.description }}{% endblock %}
 
 {% block hero_area_start %}
 <div class="hero-area">
@@ -112,14 +120,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
 {% block hero_area_end %}
 <div class="home-hero-inner">
-  <div class="hero-title">Ленинградский<br>мясокомбинат<br>им. С.М. Кирова</div>
+  <div class="hero-title">{{ copy.plant|linebreaksbr }}</div>
   <div class="hero-right">
-    <div class="hero-icon"><img src="{% static 'img/logo2x.webp' %}?v=2" alt="Логотип музея"></div>
+    <div class="hero-icon"><img src="{% if sections.home.logo %}{{ sections.home.logo.url }}{% else %}{% static 'img/logo2x.webp' %}?v=2{% endif %}" alt="Логотип музея"></div>
     <div class="hero-subtitle">
-      <span class="hs-big">Музей</span><br>
-      <span class="hs-sm">трудовой</span><br>
-      <span class="hs-sm">и воинской</span><br>
-      <span class="hs-big">славы</span>
+      {% for line in copy.museum.splitlines %}<span class="{% if forloop.first or forloop.last %}hs-big{% else %}hs-sm{% endif %}">{{ line }}</span>{% if not forloop.last %}<br>{% endif %}{% endfor %}
     </div>
   </div>
 </div>
@@ -130,25 +135,23 @@ document.addEventListener('DOMContentLoaded', function () {
 {% if recent_items %}
 <div class="home-recent-strip">
   <div class="home-recent-header">
-    <span class="recent-label">новые поступления:</span>
-    <a href="{% url 'fond:catalog' %}" class="recent-to-catalog">к каталогу <span class="recent-to-catalog-arrow">›</span></a>
+    <span class="recent-label">{{ copy.recent }}</span>
+    <a href="{% url 'fond:catalog' %}" class="recent-to-catalog">{{ copy.catalog_link }} <span class="recent-to-catalog-arrow" aria-hidden="true">›</span></a>
   </div>
   <div class="recent-cards-wrap">
     <div class="recent-cards-row" id="recent-carousel">
       {% for item in recent_items %}
       <a href="{{ item.get_absolute_url }}" class="recent-card">
         <div class="rc-img-frame">
-          {% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.title }}" loading="lazy">
-          {% else %}<span class="rc-img-empty">нет фото</span>{% endif %}
+          {% if item.image %}<img src="{{ item.image|thumbnail:"320x240" }}" alt="{{ item.title }}" loading="lazy" decoding="async">
+          {% else %}<span class="rc-img-empty">{{ copy.no_photo }}</span>{% endif %}
         </div>
         <div class="rc-title">{{ item.title|truncatewords:8 }}</div>
         <div class="rc-year">{{ item.creation_date_text|default:"" }}</div>
       </a>
       {% endfor %}
     </div>
-    <div class="recent-arrow" onclick="scrollCarousel('recent-carousel', 460)">
-      <span class="recent-arrow-icon">›</span>
-    </div>
+    <button type="button" class="recent-arrow" aria-label="{{ copy.next_page }}" aria-controls="recent-carousel" hidden>›</button>
   </div>
 </div>
 {% endif %}
