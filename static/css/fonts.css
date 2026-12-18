@@ -1,0 +1,28 @@
+/* Faces used by both the public site and Django admin. No CSS imports.
+   Each pair splits TT Hoves into disjoint ranges. The compact file covers
+   Russian, basic Latin and common punctuation. The original supplies the
+   remaining letters and symbols without fetching it for unsupported glyphs. */
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Light.woff2') format('woff2'); font-weight:300; font-style:normal; font-display:swap;
+  unicode-range:U+00C0-00D6,U+00D8-00F6,U+00F8-02FF,U+0460-048F,U+0492-0513,U+1E80-1EFF,U+2070-20AB,U+20AD-20BC,U+20BE-2115,U+2117-2121,U+2123-218F,U+219A-2211,U+2213-25CA,U+2776-2E18,U+F400-FB04; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Light-core.woff2') format('woff2'); font-weight:300; font-style:normal; font-display:swap;
+  unicode-range:U+0020-007E,U+00A0-00BF,U+00D7,U+00F7,U+0300-036F,U+0400-045F,U+0490-0491,U+2000-206F,U+20AC,U+20BD,U+2116,U+2122,U+2190-2199,U+2212; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Regular.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+00C0-00D6,U+00D8-00F6,U+00F8-02FF,U+0460-048F,U+0492-0513,U+1E80-1EFF,U+2070-20AB,U+20AD-20BC,U+20BE-2115,U+2117-2121,U+2123-218F,U+219A-2211,U+2213-25CA,U+2776-2E18,U+F400-FB04; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Regular-core.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0020-007E,U+00A0-00BF,U+00D7,U+00F7,U+0300-036F,U+0400-045F,U+0490-0491,U+2000-206F,U+20AC,U+20BD,U+2116,U+2122,U+2190-2199,U+2212; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Italic.woff2') format('woff2'); font-weight:400; font-style:italic; font-display:swap;
+  unicode-range:U+00C0-00D6,U+00D8-00F6,U+00F8-02FF,U+0460-048F,U+0492-0513,U+1E80-1EFF,U+2070-20AB,U+20AD-20BC,U+20BE-2115,U+2117-2121,U+2123-218F,U+219A-2211,U+2213-25CA,U+2776-2E18,U+F400-FB04; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Italic-core.woff2') format('woff2'); font-weight:400; font-style:italic; font-display:swap;
+  unicode-range:U+0020-007E,U+00A0-00BF,U+00D7,U+00F7,U+0300-036F,U+0400-045F,U+0490-0491,U+2000-206F,U+20AC,U+20BD,U+2116,U+2122,U+2190-2199,U+2212; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Medium.woff2') format('woff2'); font-weight:500; font-style:normal; font-display:swap;
+  unicode-range:U+00C0-00D6,U+00D8-00F6,U+00F8-02FF,U+0460-048F,U+0492-0513,U+1E80-1EFF,U+2070-20AB,U+20AD-20BC,U+20BE-2115,U+2117-2121,U+2123-218F,U+219A-2211,U+2213-25CA,U+2776-2E18,U+F400-FB04; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Medium-core.woff2') format('woff2'); font-weight:500; font-style:normal; font-display:swap;
+  unicode-range:U+0020-007E,U+00A0-00BF,U+00D7,U+00F7,U+0300-036F,U+0400-045F,U+0490-0491,U+2000-206F,U+20AC,U+20BD,U+2116,U+2122,U+2190-2199,U+2212; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-DemiBold.woff2') format('woff2'); font-weight:600; font-style:normal; font-display:swap;
+  unicode-range:U+00C0-00D6,U+00D8-00F6,U+00F8-02FF,U+0460-048F,U+0492-0513,U+1E80-1EFF,U+2070-20AB,U+20AD-20BC,U+20BE-2115,U+2117-2121,U+2123-218F,U+219A-2211,U+2213-25CA,U+2776-2E18,U+F400-FB04; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-DemiBold-core.woff2') format('woff2'); font-weight:600; font-style:normal; font-display:swap;
+  unicode-range:U+0020-007E,U+00A0-00BF,U+00D7,U+00F7,U+0300-036F,U+0400-045F,U+0490-0491,U+2000-206F,U+20AC,U+20BD,U+2116,U+2122,U+2190-2199,U+2212; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Bold.woff2') format('woff2'); font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+00C0-00D6,U+00D8-00F6,U+00F8-02FF,U+0460-048F,U+0492-0513,U+1E80-1EFF,U+2070-20AB,U+20AD-20BC,U+20BE-2115,U+2117-2121,U+2123-218F,U+219A-2211,U+2213-25CA,U+2776-2E18,U+F400-FB04; }
+@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Bold-core.woff2') format('woff2'); font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0020-007E,U+00A0-00BF,U+00D7,U+00F7,U+0300-036F,U+0400-045F,U+0490-0491,U+2000-206F,U+20AC,U+20BD,U+2116,U+2122,U+2190-2199,U+2212; }

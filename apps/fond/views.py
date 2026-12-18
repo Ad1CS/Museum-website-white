@@ -38,7 +38,7 @@ class CatalogView(ListView):
     # No pagination: the catalog design has no page links, so every item is listed.
 
     def get_queryset(self):
-        qs = FondItem.objects.filter(published=True).select_related('fund', 'period')
+        qs = FondItem.objects.filter(published=True).select_related('period')
         q = self.request.GET.get('q', '')
         item_type = self.request.GET.get('type', '')
         period = self.request.GET.get('period', '')
@@ -57,7 +57,6 @@ class CatalogView(ListView):
         ctx['q'] = self.request.GET.get('q', '')
         ctx['selected_type'] = self.request.GET.get('type', '')
         ctx['selected_period'] = self.request.GET.get('period', '')
-        ctx['total_count'] = FondItem.objects.filter(published=True).count()
         ctx['view_mode'] = 'catalog'
         ctx['period_nav'] = FundPeriod.objects.all()
         return ctx
@@ -90,13 +89,20 @@ class FundsListView(ListView):
 class FundDetailView(DetailView):
     template_name = 'fond/fund_detail.html'
     model = Fund
+    queryset = Fund.objects.select_related('period')
     context_object_name = 'fund'
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['inventories'] = self.object.inventories.prefetch_related('cases').all()
         personal_owner = self.object.personal_fund_of.filter(published=True).first()
         ctx['personal_owner'] = personal_owner
+        if not personal_owner:
+            # Count sheets from the same cases the template will display.
+            inventories = self.object.inventories.prefetch_related('cases')
+            ctx['inventories'] = inventories
+            ctx['page_count'] = self.object.pages_count or sum(
+                case.sheets_count for inventory in inventories for case in inventory.cases.all()
+            )
         item_order = ['created_at', 'pk'] if personal_owner else ['period', 'title']
         ctx['items'] = self.object.items.filter(published=True).select_related('period').order_by(*item_order)
         return ctx
@@ -144,6 +150,7 @@ class FondItemDetailView(StaffDraftPreviewMixin, DetailView):
 class CaseDetailView(DetailView):
     template_name = 'fond/case_detail.html'
     model = ArchiveCase
+    queryset = ArchiveCase.objects.select_related('inventory__fund')
     context_object_name = 'case'
 
     def get_context_data(self, **kwargs):

@@ -7,6 +7,13 @@
 {% block meta_description %}{{ album.description|striptags|truncatechars:155|default:album.title }}{% endblock %}
 
 {% block extra_head %}
+{% with wide=photos.1.image %}
+{% if wide %}
+<link rel="preload" as="image" media="(width > 760px)" fetchpriority="high"
+      imagesrcset="{{ wide|thumbnail:'1120x1' }} 1120w, {{ wide|thumbnail:'1920x1' }} 1920w"
+      imagesizes="56vw">
+{% endif %}
+{% endwith %}
 {% if sections.gallery.background %}<link rel="preload" href="{{ sections.gallery.background.url }}" as="image">{% else %}<link rel="preload" href="{% static 'img/bg/gallery.webp' %}" as="image" type="image/webp" fetchpriority="high">{% endif %}
 {% endblock %}
 

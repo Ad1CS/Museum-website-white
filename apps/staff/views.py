@@ -29,8 +29,12 @@ class StaffListView(ListView):
         ctx = super().get_context_data(**kwargs)
         background = StaffBackground.objects.filter(page='list').first()
         ctx['background_url'] = background.image.url if background else static('img/staffBG.webp')
-        # All first letters that have entries
-        all_letters = StaffMember.objects.filter(published=True).exclude(last_name='').values_list('last_name', flat=True).distinct()
+        # The unfiltered directory already contains every published surname.
+        # Keep the full alphabet available even when the cards are filtered.
+        if self.request.GET.get('q') or self.request.GET.get('letter'):
+            all_letters = StaffMember.objects.filter(published=True).order_by().values_list('last_name', flat=True).distinct()
+        else:
+            all_letters = (member.last_name for member in self.object_list)
         ctx['available_letters'] = sorted(set(n[0].upper() for n in all_letters if n))
         ctx['alphabet'] = list('АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЭЮЯ')
         ctx['q'] = self.request.GET.get('q', '')
@@ -42,7 +46,7 @@ class StaffDetailView(StaffDraftPreviewMixin, DetailView):
     template_name = 'staff/detail.html'
     model = StaffMember
     context_object_name = 'member'
-    queryset = StaffMember.objects.filter(published=True)
+    queryset = StaffMember.objects.filter(published=True).select_related('personal_fund')
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

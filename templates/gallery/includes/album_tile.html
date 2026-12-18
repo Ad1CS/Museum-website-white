@@ -1,12 +1,23 @@
 {% load thumbnails %}<button class="album-tile" type="button" style="--photo-index:{{ forloop.counter0 }}" onclick="openMuseumLightbox({{ forloop.counter0 }})">
   {% if item.image %}
   {% if forloop.counter0|divisibleby:3 %}
-  <img src="{{ item.image|thumbnail:'880x1' }}" alt="{{ item.caption }}" loading="lazy" decoding="async">
+  <img src="{{ item.image|thumbnail:'880x1' }}" alt="{{ item.caption }}"
+       {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
   {% else %}
   <img src="{{ item.image|thumbnail:'1120x1' }}"
        srcset="{{ item.image|thumbnail:'1120x1' }} 1120w, {{ item.image|thumbnail:'1920x1' }} 1920w"
        sizes="(max-width: 760px) 100vw, 56vw"
        alt="{{ item.caption }}" loading="lazy" decoding="async">
+  {% if forloop.counter0 == 1 %}
+  <script>
+    // The wide column leads on desktop but stacks below the first photo on phones.
+    if (window.matchMedia('(width > 760px)').matches) {
+      const photo = document.currentScript.previousElementSibling;
+      photo.fetchPriority = 'high';
+      photo.loading = 'eager';
+    }
+  </script>
+  {% endif %}
   {% endif %}
   {% elif item.is_video %}
   <span class="album-tile__video">

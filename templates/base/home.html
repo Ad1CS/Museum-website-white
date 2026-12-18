@@ -1,5 +1,9 @@
 {% extends "base/base.html" %}
 {% load static thumbnails styles %}
+{% block viewport_fonts %}
+{% if copy.plant %}<link rel="preload" href="{% static 'fonts/TTHoves-Medium-core.woff2' %}" as="font" type="font/woff2" crossorigin>{% endif %}
+{% if copy.museum %}<link rel="preload" href="{% static 'fonts/TTHoves-Regular-core.woff2' %}" as="font" type="font/woff2" crossorigin>{% endif %}
+{% endblock %}
 {% block layout_css %}{% inline_css "home" %}{% endblock %}
 {% block page_css %}{% endblock %}
 {% block extra_scripts %}

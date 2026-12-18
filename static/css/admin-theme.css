@@ -1,10 +1,3 @@
-@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Light.woff2') format('woff2'); font-weight:300; font-style:normal; font-display:swap; }
-@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Regular.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
-@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Italic.woff2') format('woff2'); font-weight:400; font-style:italic; font-display:swap; }
-@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Medium.woff2') format('woff2'); font-weight:500; font-style:normal; font-display:swap; }
-@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-DemiBold.woff2') format('woff2'); font-weight:600; font-style:normal; font-display:swap; }
-@font-face { font-family:'TT Hoves'; src:url('../fonts/TTHoves-Bold.woff2') format('woff2'); font-weight:700; font-style:normal; font-display:swap; }
-
 /* The staff workspace shares the museum's typography and archival images. */
 :root, html[data-theme] {
   --font-family-primary: 'TT Hoves', 'Segoe UI', sans-serif;

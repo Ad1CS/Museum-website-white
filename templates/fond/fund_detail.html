@@ -60,7 +60,7 @@
         <tr><th>{{ copy.fund_period }}</th><td>{{ fund.period.years|default:fund.dates_display }}</td></tr>
         <tr><th>{{ copy.fund_dates }}</th><td>{{ fund.dates_display }}</td></tr>
         <tr><th>{{ copy.accession }}</th><td>{{ fund.accession_number|default:"-" }}</td></tr>
-        <tr><th>{{ copy.pages }}</th><td>{{ fund.display_pages_count|default:"-" }}</td></tr>
+        <tr><th>{{ copy.pages }}</th><td>{{ page_count|default:"-" }}</td></tr>
         <tr><th>{{ copy.admission }}</th><td>{{ fund.admission_date|date:"d.m.Y"|default:"-" }}</td></tr>
       </table>
     </article>

@@ -18,7 +18,8 @@ def museum_context(request):
         for page in menu
     )
     for page in menu:
-        page.active = request.path == page.get_absolute_url()
+        page.menu_url = page.get_absolute_url()
+        page.active = request.path == page.menu_url
         if page.route and ':' in page.route and match:
             page.active |= match.namespace == page.route.split(':')[0] and page.route != 'mapblock:plans'
         page.caption = page.menu_label
@@ -29,6 +30,6 @@ def museum_context(request):
         'custom_menu': not fixed_menu,
         'sections': {page.route.split(':')[0] if page.route != 'mapblock:plans' else 'plans': page
                      for page in pages if page.route},
-        'copy': dict(PageText.objects.values_list('key', 'text')),
+        'copy': dict(PageText.objects.order_by().values_list('key', 'text')),
         'SEO_CANONICAL_URL': settings.SEO_CANONICAL_URL,
     }

@@ -135,6 +135,8 @@
   .site-nav::before,
   .site-nav::after {
     content: '';
+    /* These empty rules need no webfont, even when Chrome shapes generated content. */
+    font-family: sans-serif;
     position: absolute;
     left: 0;
     right: 0;

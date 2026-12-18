@@ -51,5 +51,8 @@ class AlbumDetailView(StaffDraftPreviewMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["photos"] = self.object.media.filter(published=True).select_related("fond_item").order_by("order", "created_at")
+        # Both the responsive preload and the mosaic use this same ordered list.
+        ctx["photos"] = list(
+            self.object.media.filter(published=True).select_related("fond_item").order_by("order", "created_at")
+        )
         return ctx

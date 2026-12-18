@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -11,12 +12,13 @@ from django.test import Client, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from apps.fond.models import FondItem, Fund, FundPeriod
+from apps.fond.models import ArchiveCase, FondItem, Fund, FundPeriod, Inventory
 from apps.gallery.models import Album, Media
 from apps.history.models import HistoryTextBlock
+from apps.library.models import LibraryCategory
 from apps.mapblock.models import Building
 from apps.staff.models import StaffMember
-from .models import SitePage
+from .models import PageText, SitePage
 
 
 class PublicContentTests(TestCase):
@@ -34,12 +36,34 @@ class PublicContentTests(TestCase):
         page = self.client.get('/')
         self.assertContains(page, 'rel="icon"', count=1)
         self.assertContains(page, 'rel="preload" href="/static/fonts/TTHoves-Bold-core.woff2"')
-        for name in ('Regular', 'LightItalic', 'Medium', 'DemiBold', 'Bold', 'ExtraBold'):
+        for name in ('Light', 'LightItalic', 'Regular', 'Italic', 'Medium', 'DemiBold',
+                     'DemiBoldItalic', 'Bold', 'ExtraBold', 'Black'):
             with self.subTest(name=name):
                 for suffix in ('', '-core'):
                     path = f'fonts/TTHoves-{name}{suffix}.woff2'
                     self.assertContains(page, '/static/' + path)
                     self.assertTrue((settings.BASE_DIR / 'static' / path).is_file())
+
+    def test_preloads_match_visible_text_and_inline_font_urls(self):
+        for path, names in (
+            ('/', ('Bold', 'Medium', 'Regular')),
+            ('/history/', ('Bold', 'LightItalic')),
+            ('/fond/funds/', ('Bold', 'LightItalic')),
+            ('/staff/', ('Bold', 'LightItalic', 'DemiBold')),
+            ('/admin/login/', ('Regular',)),
+        ):
+            with self.subTest(path=path):
+                html = self.client.get(path).content.decode()
+                links = re.findall(r'<link [^>]*as="font"[^>]*>', html)
+                self.assertEqual(len(links), len(names))
+                for name in names:
+                    url = f'/static/fonts/TTHoves-{name}-core.woff2'
+                    self.assertTrue(any(f'href="{url}"' in link and 'crossorigin' in link
+                                        and 'type="font/woff2"' in link for link in links))
+                    self.assertEqual(html.count(f"url('{url}')"), 1)
+
+        PageText.objects.filter(key__in=['plant', 'museum']).update(text='')
+        self.assertContains(self.client.get('/'), 'as="font"', count=1)
 
     def test_public_styles_and_assets_do_not_depend_on_page_depth(self):
         for path in ('/', '/fond/funds/', '/map/', '/news/'):
@@ -61,6 +85,11 @@ class PublicContentTests(TestCase):
                 self.assertTrue((settings.BASE_DIR / 'static' / path).is_file())
                 self.assertContains(response, '/static/' + path)
         self.assertContains(response, 'loading="lazy"', count=len(strips) - 1)
+        self.assertContains(response, 'loading="eager" fetchpriority="high"', count=1)
+        for filename, width in [('1-small.webp', 'max-width: 700px'), ('1.webp', 'width > 700px')]:
+            self.assertContains(response, f'href="/static/img/timeline/{filename}" '
+                                          f'media="({width}) and (aspect-ratio < 4/3)" '
+                                          'as="image" fetchpriority="high"')
         with TemporaryDirectory() as folder, self.settings(MEDIA_ROOT=folder):
             page = SitePage.objects.get(route='history')
             source = Path(settings.BASE_DIR) / 'static/img/hero_bg.webp'
@@ -70,6 +99,48 @@ class PublicContentTests(TestCase):
             self.assertContains(custom, page.background.url)
             self.assertNotContains(custom, '/static/img/timeline/')
             self.assertContains(custom, page.history_ratio)
+
+    def test_album_prioritizes_column_leads_only(self):
+        album = Album.objects.create(title='Фотографии')
+        self.assertNotContains(self.client.get(album.get_absolute_url()), 'imagesrcset=')
+        source = Path(settings.BASE_DIR) / 'static/img/logo-small.webp'
+        with TemporaryDirectory() as folder, self.settings(MEDIA_ROOT=folder):
+            for index in range(5):
+                image = SimpleUploadedFile(f'{index}.webp', source.read_bytes(), content_type='image/webp')
+                Media.objects.create(album=album, image=image, order=index)
+            with self.assertNumQueries(4):
+                response = self.client.get(album.get_absolute_url())
+        self.assertContains(response, 'loading="eager" fetchpriority="high"', count=1)
+        self.assertContains(response, 'media="(width > 760px)" fetchpriority="high"', count=1)
+        self.assertContains(response, 'imagesizes="56vw"', count=1)
+        self.assertContains(response, "matchMedia('(width > 760px)')", count=1)
+        self.assertContains(response, 'loading="lazy"', count=4)
+        self.assertContains(response, 'sizes="(max-width: 760px) 100vw, 56vw"')
+
+    def test_archive_totals_and_case_lookups(self):
+        fund = Fund.objects.create(code='Ф-999', name='Описи')
+        inventory = Inventory.objects.create(fund=fund, number='1', name='Документы')
+        case = ArchiveCase.objects.create(inventory=inventory, number='1', title='Дело', sheets_count=15)
+        ArchiveCase.objects.create(inventory=inventory, number='2', title='Письма', sheets_count=7)
+        response = self.client.get(fund.get_absolute_url())
+        self.assertEqual(response.context['page_count'], 22)
+        self.assertContains(response, case.get_absolute_url())
+        fund.pages_count = 42
+        fund.save()
+        self.assertEqual(self.client.get(fund.get_absolute_url()).context['page_count'], 42)
+        with self.assertNumQueries(4):
+            self.assertContains(self.client.get(case.get_absolute_url()), fund.code)
+
+    def test_library_filter_reuses_category_and_handles_unknown_slugs(self):
+        category = LibraryCategory.objects.create(slug='documents', title='Документы')
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get('/library/', {'cat': category.slug})
+        self.assertEqual(response.context['current_cat'], category.slug)
+        self.assertEqual(response.context['shelf_groups'], [[category]])
+        self.assertEqual(sum('FROM "library_librarycategory"' in q['sql'] for q in queries), 1)
+        fallback = self.client.get('/library/', {'cat': 'unknown-slug'})
+        self.assertEqual(fallback.context['current_cat'], '')
+        self.assertContains(fallback, category.title)
 
     def test_public_pages_do_not_block_navigation_with_an_overlay(self):
         self.assertNotContains(self.client.get('/'), 'page-transition-loader')

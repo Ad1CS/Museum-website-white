@@ -11,15 +11,18 @@ class LibraryHomeView(ListView):
     def get_queryset(self):
         categories = LibraryCategory.objects.all()
         self.selected = self.request.GET.get('cat', '')
-        if self.selected and categories.filter(pk=self.selected).exists():
-            categories = categories.filter(pk=self.selected)
-        else:
-            self.selected = ''
         publications = LibraryItem.objects.filter(published=True)
         self.query = self.request.GET.get('q', '').strip()
         if self.query:
             publications = publications.filter(Q(title__icontains=self.query) | Q(author__icontains=self.query))
-        return categories.prefetch_related(Prefetch('publications', queryset=publications, to_attr='items'))
+        categories = categories.prefetch_related(Prefetch('publications', queryset=publications, to_attr='items'))
+        if self.selected:
+            # Reuse the evaluated queryset for the shelves instead of a separate EXISTS.
+            selected = categories.filter(pk=self.selected)
+            if selected:
+                return selected
+            self.selected = ''
+        return categories
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -34,4 +37,4 @@ class LibraryDetailView(StaffDraftPreviewMixin, DetailView):
     template_name = 'library/detail.html'
     model = LibraryItem
     context_object_name = 'item'
-    queryset = LibraryItem.objects.filter(published=True)
+    queryset = LibraryItem.objects.filter(published=True).select_related('category')

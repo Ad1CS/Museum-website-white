@@ -13,7 +13,7 @@ register = template.Library()
 # Only trusted project styles can be embedded. Never interpolate editor content.
 SHEETS = {
     name: f'css/{name}.css'
-    for name in ('base', 'header', 'home', 'museum', 'pages', 'mobile')
+    for name in ('fonts', 'base', 'header', 'home', 'museum', 'pages', 'mobile')
 }
 SHEETS['leaflet'] = 'vendor/leaflet-1.9.4/leaflet.css'
 _COMMENTS = re.compile(r'/\*.*?\*/', re.S)

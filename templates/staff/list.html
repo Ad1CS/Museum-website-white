@@ -1,12 +1,33 @@
 {% extends "base/base.html" %}
 {% load static %}
 
+{% block viewport_fonts %}
+{{ block.super }}
+{% if alphabet %}<link rel="preload" href="{% static 'fonts/TTHoves-DemiBold-core.woff2' %}" as="font" type="font/woff2" crossorigin>{% endif %}
+{% endblock %}
 {% block section_name %}{{ sections.staff.menu_label|default:sections.staff.title }}{% endblock %}
 {% block title %}{{ sections.staff.title }}{% endblock %}
 {% block meta_description %}{{ sections.staff.description }}{% endblock %}
 {% block body_class %}class="page page--staff page--screen" style="background-image: url('{{ background_url }}')"{% endblock %}
 {% block extra_head %}
 <link rel="preload" href="{{ background_url }}" as="image" fetchpriority="high">
+<style>
+/* Keep mobile job titles from wrapping onto an extra row during font swap.
+   Match measured Cyrillic widths and TT Hoves metrics (940/210/28 per 1000). */
+@font-face {
+  font-family: 'Staff role fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 600;
+  size-adjust: 96.4%;
+  ascent-override: 97.51%;
+  descent-override: 21.78%;
+  line-gap-override: 2.90%;
+  unicode-range: U+0020-007E,U+0400-045F;
+}
+@media (max-width: 760px) {
+  .staff-plate__role { font-family: 'TT Hoves', 'Staff role fallback', sans-serif; }
+}
+</style>
 {% endblock %}
 
 {% block header_search %}

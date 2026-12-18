@@ -3,13 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% if site_menu %}<link rel="preload" href="{% static 'fonts/TTHoves-Bold-core.woff2' %}" as="font" type="font/woff2" crossorigin>{% endif %}
+{% block viewport_fonts %}
+<link rel="preload" href="{% static 'fonts/TTHoves-LightItalic-core.woff2' %}" as="font" type="font/woff2" crossorigin>
+{% endblock %}
 <title>{% block title %}{{ sections.home.title }}{% endblock %}{% block title_suffix %} - {{ copy.site_name }}{% endblock %}</title>
 <meta name="description" content="{% block meta_description %}{{ sections.home.description }}{% endblock %}">
 <link rel="canonical" href="{{ SEO_CANONICAL_URL }}{{ request.path }}">
 <link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon-48.png' %}">
-<link rel="preload" href="{% static "fonts/TTHoves-Bold-core.woff2" %}" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#C8C4BB">
-<style>{% inline_css "base" %}
+<style>{% inline_css "fonts" "base" %}
 {% block layout_css %}{% endblock %}</style>
 {% block extra_head %}{% endblock %}
 <style>{% inline_css "header" %}
@@ -21,7 +24,7 @@
 <header class="site-header" id="site-header">
   <nav class="site-nav{% if custom_menu %} site-nav--flex{% endif %}" aria-label="Основная навигация">
     {% for link in site_menu %}
-    <a href="{{ link.get_absolute_url }}"{% if link.active %} class="active" aria-current="page"{% endif %}>{{ link.caption }}</a>
+    <a href="{{ link.menu_url }}"{% if link.active %} class="active" aria-current="page"{% endif %}>{{ link.caption }}</a>
     {% endfor %}
   </nav>
   <div class="site-subbar">

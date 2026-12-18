@@ -1,11 +1,13 @@
 {% extends "admin/base_site.html" %}
-{% load static %}
+{% load static styles %}
 {% block extrahead %}{{ block.super }}
+<link rel="preload" href="{% static 'fonts/TTHoves-Regular-core.woff2' %}" as="font" type="font/woff2" crossorigin>
+<style>{% inline_css "fonts" %}</style>
 <link rel="icon" href="{% static 'img/favicon.png' %}?v=2">
 <script src="{% static 'js/editor.js' %}?v=2" defer></script>
 {% endblock %}
 {% block responsive %}{{ block.super }}
-<link rel="stylesheet" href="{% static 'css/admin-theme.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'css/admin-theme.css' %}?v=6">
 <link rel="stylesheet" href="{% static 'css/admin.css' %}?v=6">
 {% endblock %}
 {% block branding %}

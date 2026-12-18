@@ -19,7 +19,7 @@
     <div class="news-article-img">
       <picture>
         <source media="(max-width: 760px)" srcset="{{ post.image|thumbnail:"800x1" }}">
-        <img src="{{ post.image|thumbnail:"1600x1200" }}" alt="{{ post.title }}" decoding="async">
+        <img src="{{ post.image|thumbnail:"1600x1200" }}" alt="{{ post.title }}" loading="eager" fetchpriority="high" decoding="async">
       </picture>
     </div>
     {% endif %}

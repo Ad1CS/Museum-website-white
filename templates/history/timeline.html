@@ -11,13 +11,30 @@
 <div class="history-page-shell">
 <div class="history-page-bg" aria-hidden="true" data-overview="{% if sections.history.background %}{{ sections.history.background.url }}{% else %}{% static 'img/bg/history.webp' %}{% endif %}">
   {% if not sections.history.background %}
+    {% static 'img/timeline/' as timeline_root %}
     {% for index, height in history_strips %}
     <picture>
-      <source media="(max-width: 700px)" srcset="{% static 'img/timeline/' %}{{ index }}-small.webp">
-      <img src="{% static 'img/timeline/' %}{{ index }}.webp" width="1400" height="{{ height }}" alt=""
-           {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
+      <source media="(max-width: 700px)" srcset="{{ timeline_root }}{{ index }}-small.webp">
+      <img src="{{ timeline_root }}{{ index }}.webp" width="1400" height="{{ height }}" alt=""
+           {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
     </picture>
     {% endfor %}
+    <script>
+      // The art starts at the viewport origin. Use its declared proportions
+      // before layout so a phone can prioritize strip 1 without forcing it
+      // onto a landscape screen. The matching preload also works without JS.
+      (() => {
+        let top = 0;
+        for (const image of document.querySelectorAll('.history-page-bg picture img')) {
+          if (top >= window.innerHeight) break;
+          if (image.loading === 'lazy') {
+            image.fetchPriority = 'high';
+            image.loading = 'eager';
+          }
+          top += window.innerWidth * image.getAttribute('height') / image.getAttribute('width');
+        }
+      })();
+    </script>
   {% endif %}
 </div>
 <div class="history-text-layer">
@@ -35,6 +52,9 @@
 {% else %}
 <link rel="preload" href="{% static 'img/timeline/0-small.webp' %}" media="(max-width: 700px)" as="image" fetchpriority="high">
 <link rel="preload" href="{% static 'img/timeline/0.webp' %}" media="(width > 700px)" as="image" fetchpriority="high">
+{# Strip 1 starts at 1050/1400 of the viewport width. #}
+<link rel="preload" href="{% static 'img/timeline/1-small.webp' %}" media="(max-width: 700px) and (aspect-ratio < 4/3)" as="image" fetchpriority="high">
+<link rel="preload" href="{% static 'img/timeline/1.webp' %}" media="(width > 700px) and (aspect-ratio < 4/3)" as="image" fetchpriority="high">
 {% endif %}
 <style>
 /* Paint the same strip of art behind the menu. The editor and the public
@@ -48,6 +68,9 @@
   .page-history { --history-image: url('{% static "img/timeline/0-small.webp" %}'); }
 }
 .history-page-bg picture, .history-page-bg img { display: block; width: 100%; height: auto; }
+/* Empty, decorative pictures can otherwise trigger a Regular download.
+   The editable text is in a separate layer with its own font settings. */
+.history-page-bg picture { font-family: sans-serif; }
 {% endif %}
 .page-history .site-header {
   position: absolute;
