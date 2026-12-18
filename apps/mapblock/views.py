@@ -1,8 +1,6 @@
 from django.db import DatabaseError
-from django.db.models import Prefetch
 from django.views.generic import TemplateView, DetailView, ListView
 
-from apps.gallery.models import Media
 from .models import Building, MapSettings, MapYear
 from museum.mixins import StaffDraftPreviewMixin
 
@@ -14,9 +12,10 @@ class MapView(TemplateView):
         ctx = super().get_context_data(**kwargs)
         ctx['map_years'] = list(MapYear.objects.all())
         try:
-            photos = Media.objects.filter(published=True, image__isnull=False).exclude(image='')
-            ctx['buildings'] = list(Building.objects.filter(published=True).prefetch_related(
-                Prefetch('photos', queryset=photos, to_attr='public_photos')
+            # Photos and descriptions are displayed on the linked building page.
+            ctx['buildings'] = list(Building.objects.filter(published=True).only(
+                'name', 'slug', 'pos_x', 'pos_y', 'map_width', 'map_height',
+                'map_rotation', 'map_clip_path',
             ))
         except DatabaseError:
             ctx['buildings'] = []
@@ -64,4 +63,6 @@ class PlansView(ListView):
     context_object_name = 'buildings'
 
     def get_queryset(self):
-        return Building.objects.filter(published=True).order_by('order', 'name')
+        return Building.objects.filter(published=True).only(
+            'slug', 'name', 'page_title', 'page_subtitle', 'built_years', 'page_status'
+        ).order_by('order', 'name')

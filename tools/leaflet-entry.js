@@ -5,12 +5,19 @@
 import { Simple } from 'leaflet/src/geo/crs/CRS.Simple';
 import { stopPropagation } from 'leaflet/src/dom/DomEvent';
 import 'leaflet/src/layer/vector/Renderer.getRenderer';
-import 'leaflet/src/control/Control.Zoom';
 import 'leaflet/src/layer/Tooltip';
+// Keep the default map interactions except double-click zoom, which the
+// museum disables. The map uses its own navigation and no Leaflet controls.
+import 'leaflet/src/map/handler/Map.BoxZoom';
+import 'leaflet/src/map/handler/Map.Drag';
+import 'leaflet/src/map/handler/Map.Keyboard';
+import 'leaflet/src/map/handler/Map.ScrollWheelZoom';
+import 'leaflet/src/map/handler/Map.TapHold';
+import 'leaflet/src/map/handler/Map.TouchZoom';
 
 export const CRS = { Simple };
 export const DomEvent = { stopPropagation };
-export { map } from 'leaflet/src/map/index';
+export { createMap as map } from 'leaflet/src/map/Map';
 export { toLatLng as latLng } from 'leaflet/src/geo/LatLng';
 export { imageOverlay } from 'leaflet/src/layer/ImageOverlay';
 export { layerGroup } from 'leaflet/src/layer/LayerGroup';

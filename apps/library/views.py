@@ -11,7 +11,8 @@ class LibraryHomeView(ListView):
     def get_queryset(self):
         categories = LibraryCategory.objects.all()
         self.selected = self.request.GET.get('cat', '')
-        publications = LibraryItem.objects.filter(published=True)
+        # Keep the foreign key in this projection so prefetch can group the shelves.
+        publications = LibraryItem.objects.filter(published=True).only('category_id', 'title', 'author', 'year')
         self.query = self.request.GET.get('q', '').strip()
         if self.query:
             publications = publications.filter(Q(title__icontains=self.query) | Q(author__icontains=self.query))

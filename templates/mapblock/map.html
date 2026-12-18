@@ -1,5 +1,5 @@
 {% extends "base/base.html" %}
-{% load static l10n thumbnails styles %}
+{% load static l10n styles %}
 {% block page_css %}{% inline_css "mobile" %}{% endblock %}
 
 {% block body_class %}class="page-map"{% endblock %}
@@ -14,7 +14,7 @@
 {% if map_years %}
 <link rel="preload" as="image" href="{{ map_years.0.image_url }}" fetchpriority="high">
 <style>{% inline_css "leaflet" %}</style>
-<script src="{% static 'vendor/leaflet-1.9.4/museum-map.js' %}" defer></script>
+<script src="{% static 'vendor/leaflet-1.9.4/museum-map.js' %}?v=2" defer></script>
 {% endif %}
 <style>
 /* Fullscreen background map layout */
@@ -58,9 +58,6 @@ body.page-map { background-color: #292825; }
   height: clamp(170px, 25vh, 300px);
   background: linear-gradient(to top, rgba(0,0,0,0.78), rgba(0,0,0,0.42) 48%, rgba(0,0,0,0));
 }
-
-/* Hide zoom controls */
-.leaflet-control-zoom { display: none !important; }
 
 /* Hide footer for this page */
 footer#site-footer { display: none !important; }
@@ -234,19 +231,6 @@ footer#site-footer { display: none !important; }
   background: currentColor;
 }
 
-/* Custom Map Controls */
-.leaflet-control-zoom { border: none !important; margin-top: 180px !important; margin-left: 30px !important; }
-.leaflet-control-zoom a {
-  background: rgba(0,0,0,0.5) !important; color: #fff !important;
-  border: 1px solid rgba(255,255,255,0.2) !important; 
-  width: 40px !important; height: 40px !important;
-  line-height: 40px !important; font-size: 18px !important; 
-  border-radius: 2px !important;
-  margin-bottom: 6px !important; transition: all .2s !important;
-  display: flex !important; align-items: center; justify-content: center;
-}
-.leaflet-control-zoom a:hover { color: #fff !important; background: #E69291 !important; border-color: #E69291 !important; }
-
 @media(max-width:1000px) {
 
   .map-bottom-nav {
@@ -336,32 +320,7 @@ footer#site-footer { display: none !important; }
   <div class="map-sidebar-wrap">
     <h3>{{ copy.map_buildings }}</h3>
     {% for building in buildings %}
-    <div class="building-list-item" data-slug="{{ building.slug }}" id="sidebar-{{ building.slug }}">
-      <div class="b-list-header" onclick="flyToBuilding('{{ building.slug }}', false)">
-        <div class="b-list-header-text">
-          <h4>{{ building.name }}</h4>
-          {% if building.built_years %}<p>{{ building.built_years }}</p>{% endif %}
-        </div>
-      </div>
-      <div class="b-list-content">
-        <div class="b-list-inner">
-          {% if building.main_image %}
-          <img src="{{ building.main_image|thumbnail:"800x800" }}" class="b-list-img" alt="{{ building.name }}" loading="lazy" decoding="async" onclick="openLightbox('{{ building.main_image.url }}')">
-          {% endif %}
-          <div class="b-list-desc">{{ building.description|linebreaks }}</div>
-          
-          {% with photos=building.public_photos %}{% if photos %}
-          <div class="b-list-photos">
-            {% for photo in photos %}
-            <img src="{{ photo.image|thumbnail:"800x800" }}" alt="{{ building.name }}" loading="lazy" decoding="async" onclick="openLightbox('{{ photo.image.url }}')">
-            {% endfor %}
-          </div>
-          {% endif %}{% endwith %}
-          
-          <a href="{{ building.get_absolute_url }}" class="b-list-link">{{ copy.building_more }} →</a>
-        </div>
-      </div>
-    </div>
+    <a class="building-list-item" id="sidebar-{{ building.slug }}" href="{{ building.get_absolute_url }}">{{ building.name }}</a>
     {% endfor %}
   </div>
 </div>
@@ -416,7 +375,7 @@ document.addEventListener('DOMContentLoaded', function() {
     maxZoom: MAX_ZOOM,
     maxBounds: bounds,
     maxBoundsViscosity: 1.0,
-    zoomControl: true,
+    zoomControl: false,
     attributionControl: false,
     zoomSnap: 0.1,
     zoomDelta: 0.5,
@@ -675,10 +634,7 @@ document.addEventListener('DOMContentLoaded', function() {
       rot: {{ b.map_rotation }},
       shape: "{{ b.map_clip_path|escapejs }}",
       name: "{{ b.name|escapejs }}",
-      built: "{{ b.built_years|escapejs }}",
-      desc: "{{ b.description|escapejs|truncatewords:25 }}",
-      url: "{% url 'mapblock:building' b.slug %}",
-      mainImage: "{% if b.main_image %}{{ b.main_image|thumbnail:"960x480" }}{% endif %}"
+      url: "{% url 'mapblock:building' b.slug %}"
     },
     {% endfor %}
   };
@@ -686,113 +642,110 @@ document.addEventListener('DOMContentLoaded', function() {
   const markers = {};
   const markerLayer = L.layerGroup();
 
-  Object.entries(buildings).forEach(([slug, b]) => {
-    // 1. Calculate Polygon Points
-    const w = (b.w / 100) * IMG_W;
-    const h = (b.h / 100) * IMG_H;
-    const rad = (b.rot * Math.PI) / 180;
-    
-    let rawPoints = [];
-    if (b.shape) {
-      const matches = [...b.shape.matchAll(/([\d.]+)%\s+([\d.]+)%/g)];
-      rawPoints = matches.map(m => [
-        (parseFloat(m[1])/100 - 0.5) * w,
-        (parseFloat(m[2])/100 - 0.5) * h
-      ]);
-    } else {
-      rawPoints = [[-w/2, -h/2], [w/2, -h/2], [w/2, h/2], [-w/2, h/2]];
-    }
-
-    const polyPoints = rawPoints.map(([px, py]) => {
-      const rx = px * Math.cos(rad) - py * Math.sin(rad);
-      const ry = px * Math.sin(rad) + py * Math.cos(rad);
-      return [IMG_H - (b.y + ry), b.x + rx];
-    });
-
-    const polygon = L.polygon(polyPoints, {
-      color: '#FFFFFF',
-      weight: isCompactMapViewport() ? 0.9 : 0.4,
-      fillColor: '#FFFFFF',
-      fillOpacity: 0,
-      opacity: 0,
-      interactive: true
-    });
-
-    const labelMarker = L.marker([IMG_H - b.y, b.x], {
-      interactive: false,
-      icon: L.divIcon({
-        className: 'building-label-marker',
-        html: `<div class="building-label-text" id="label-text-${slug}">${b.name}</div>`,
-        iconSize: [240, 60],
-        iconAnchor: [120, 30],
-      })
-    });
-
-    polygon.on('mouseover', function() {
-      if (!document.getElementById(`sidebar-${slug}`).classList.contains('active')) {
-        this.setStyle({ fillOpacity: 0.4, weight: isCompactMapViewport() ? 1.4 : 1.0 });
-      }
-    });
-    polygon.on('mouseout', function() {
-      if (!document.getElementById(`sidebar-${slug}`).classList.contains('active')) {
-        this.setStyle({
-          fillOpacity: isCompactMapViewport() ? 0.24 : 0.15,
-          weight: isCompactMapViewport() ? 0.9 : 0.4
-        });
-      }
-    });
-
-    polygon.on('click', function(e) {
-      L.DomEvent.stopPropagation(e);
-      flyToBuilding(slug, false);
-    });
-
-    markers[slug] = polygon;
-    markerLayer.addLayer(polygon);
-    markerLayer.addLayer(labelMarker);
-  });
-
-  // Scaling labels proportionally to building width
-  function refreshLabels() {
-    const currentZoom = map.getZoom();
-    const scale = Math.pow(2, currentZoom);
-    
+  // Defer contours and label DOM until the first drill-down. Reuse the
+  // layer group when the visitor returns to the overview and zooms in again.
+  const labels = [];
+  function createBuildings() {
     Object.entries(buildings).forEach(([slug, b]) => {
-      const textDiv = document.getElementById(`label-text-${slug}`);
-      if (!textDiv) return;
-      const markerEl = textDiv.parentElement;
-      if (!markerEl || !markerEl.classList.contains('leaflet-marker-icon')) return;
+      // 1. Calculate Polygon Points
+      const w = (b.w / 100) * IMG_W;
+      const h = (b.h / 100) * IMG_H;
+      const rad = (b.rot * Math.PI) / 180;
+      const cos = Math.cos(rad), sin = Math.sin(rad);
 
-      const currentW = (b.w / 100) * IMG_W * scale;
-      const currentH = (b.h / 100) * IMG_H * scale;
-      
-      markerEl.style.width = currentW + 'px';
-      markerEl.style.height = currentH + 'px';
-      markerEl.style.marginLeft = (-currentW / 2) + 'px';
-      markerEl.style.marginTop = (-currentH / 2) + 'px';
-      
-      // Hide label if building is too small to contain it cleanly 
-      // OR if zoom level is not high enough
-      if (currentW < 40 || map.getZoom() < BUILDING_ZOOM + 1.2) {
-        markerEl.style.opacity = '0';
+      let rawPoints = [];
+      if (b.shape) {
+        const matches = [...b.shape.matchAll(/([\d.]+)%\s+([\d.]+)%/g)];
+        rawPoints = matches.map(m => [
+          (parseFloat(m[1])/100 - 0.5) * w,
+          (parseFloat(m[2])/100 - 0.5) * h
+        ]);
       } else {
-        markerEl.style.opacity = '1';
+        rawPoints = [[-w/2, -h/2], [w/2, -h/2], [w/2, h/2], [-w/2, h/2]];
       }
 
-      const baseFontSize = 7.5;
-      const zoomDiff = currentZoom - DEFAULT_ZOOM;
-      const multiplier = zoomDiff < 0 ? 1.5 : 0.8;
-      const fontSize = baseFontSize + (zoomDiff * multiplier);
-      
-      textDiv.style.fontSize = Math.max(5, Math.min(11, fontSize)) + 'px';
+      const polyPoints = rawPoints.map(([px, py]) => {
+        const rx = px * cos - py * sin;
+        const ry = px * sin + py * cos;
+        return [IMG_H - (b.y + ry), b.x + rx];
+      });
+
+      const polygon = L.polygon(polyPoints, {
+        color: '#FFFFFF',
+        weight: isCompactMapViewport() ? 0.9 : 0.4,
+        fillColor: '#FFFFFF',
+        fillOpacity: 0,
+        opacity: 0,
+        interactive: true
+      });
+
+      const labelMarker = L.marker([IMG_H - b.y, b.x], {
+        interactive: false,
+        icon: L.divIcon({
+          className: 'building-label-marker',
+          html: `<div class="building-label-text" id="label-text-${slug}">${b.name}</div>`,
+          iconSize: [240, 60],
+          iconAnchor: [120, 30],
+        })
+      });
+
+      polygon.on('mouseover', function() {
+        if (!document.getElementById(`sidebar-${slug}`).classList.contains('active')) {
+          this.setStyle({ fillOpacity: 0.4, weight: isCompactMapViewport() ? 1.4 : 1.0 });
+        }
+      });
+      polygon.on('mouseout', function() {
+        if (!document.getElementById(`sidebar-${slug}`).classList.contains('active')) {
+          this.setStyle({
+            fillOpacity: isCompactMapViewport() ? 0.24 : 0.15,
+            weight: isCompactMapViewport() ? 0.9 : 0.4
+          });
+        }
+      });
+
+      polygon.on('click', function(e) {
+        L.DomEvent.stopPropagation(e);
+        flyToBuilding(slug, false);
+      });
+
+      markers[slug] = polygon;
+      labels.push({ labelMarker, width: w, height: h });
+      markerLayer.addLayer(polygon);
+      markerLayer.addLayer(labelMarker);
     });
   }
-  map.on('zoom moveend', refreshLabels);
-  refreshLabels();
+
+  let labelZoom;
+  function refreshLabels() {
+    if (!map.hasLayer(markerLayer)) return;
+    const zoom = map.getZoom();
+    if (zoom === labelZoom) return;
+    labelZoom = zoom;
+    const scale = Math.pow(2, zoom);
+    const diff = zoom - DEFAULT_ZOOM;
+    const fontSize = Math.max(5, Math.min(11, 7.5 + diff * (diff < 0 ? 1.5 : 0.8)));
+    for (const { labelMarker, width, height } of labels) {
+      const marker = labelMarker.getElement();
+      if (!marker) continue;
+      const w = width * scale;
+      const h = height * scale;
+      marker.style.width = w + 'px';
+      marker.style.height = h + 'px';
+      marker.style.marginLeft = (-w / 2) + 'px';
+      marker.style.marginTop = (-h / 2) + 'px';
+      marker.style.opacity = w < 40 || zoom < BUILDING_ZOOM + 1.2 ? '0' : '1';
+      marker.firstElementChild.style.fontSize = fontSize + 'px';
+    }
+  }
+  map.on('zoom', refreshLabels);
 
   // Show/hide buildings based on zoom
   function showBuildingLayer() {
-    if (!map.hasLayer(markerLayer)) markerLayer.addTo(map);
+    if (!map.hasLayer(markerLayer)) {
+      if (!labels.length) createBuildings();
+      markerLayer.addTo(map);
+      labelZoom = undefined;
+    }
     if (map.hasLayer(territoryLayer)) map.removeLayer(territoryLayer);
 
     markerLayer.eachLayer(layer => {
@@ -849,10 +802,6 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   map.on('zoomend moveend', updateVisibility);
-  
-  // Track zoom level to handle smooth transitions
-  let lastZoomLevel = map.getZoom();
-  map.on('zoomstart', () => { lastZoomLevel = map.getZoom(); });
   
   updateVisibility();
 

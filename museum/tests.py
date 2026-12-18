@@ -1,6 +1,7 @@
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -15,10 +16,10 @@ from django.urls import reverse
 from apps.fond.models import ArchiveCase, FondItem, Fund, FundPeriod, Inventory
 from apps.gallery.models import Album, Media
 from apps.history.models import HistoryTextBlock
-from apps.library.models import LibraryCategory
-from apps.mapblock.models import Building
+from apps.library.models import LibraryCategory, LibraryItem
+from apps.mapblock.models import Building, MapSettings
 from apps.staff.models import StaffMember
-from .models import PageText, SitePage
+from .models import HomeBackground, HomeBackgroundSettings, PageText, SitePage
 
 
 class PublicContentTests(TestCase):
@@ -183,9 +184,58 @@ class PublicContentTests(TestCase):
         video = Media.objects.create(album=album, media_type='video', video_file='gallery/videos/film.webm')
         building.photos.add(draft, video)
         self.assertContains(self.client.get(building.get_absolute_url()), 'buildingPhotoFallback')
-        response = self.client.get(reverse('mapblock:map'))
-        listed = next(b for b in response.context['buildings'] if b.pk == building.pk)
-        self.assertEqual(listed.public_photos, [])
+        with TemporaryDirectory() as folder, self.settings(MEDIA_ROOT=folder):
+            draft.published = True
+            draft.image = SimpleUploadedFile('visible.webp', (settings.BASE_DIR / 'static/img/logo-small.webp').read_bytes())
+            draft.save()
+            self.assertContains(self.client.get(building.get_absolute_url()), draft.image.url)
+
+    def test_map_does_not_process_photos_for_hidden_sidebar(self):
+        MapSettings.get()
+        album = Album.objects.create(title='Archive')
+        for i in range(4):
+            building = Building.objects.create(name=f'Building {i}', slug=f'block-{i}', main_image=f'main-{i}.jpg')
+            building.photos.add(Media.objects.create(album=album, image=f'photo-{i}.jpg'))
+        Building.objects.create(name='Hidden', slug='draft-block', published=False)
+        with patch('museum.templatetags.thumbnails.thumbnail_url') as thumb, self.assertNumQueries(5):
+            response = self.client.get(reverse('mapblock:map'))
+        thumb.assert_not_called()
+        self.assertNotContains(response, 'draft-block')
+        self.assertContains(response, building.get_absolute_url())
+        self.assertContains(response, 'map-years')
+
+    def test_disabled_slideshow_renders_only_the_first_active_background(self):
+        HomeBackground.objects.create(order=1, active=False, image='hidden.webp')
+        HomeBackground.objects.create(order=2, image='first.webp')
+        HomeBackground.objects.create(order=3, image='second.webp')
+        with patch('museum.views.thumbnail_url', side_effect=lambda img, size: img.url) as render:
+            self.assertEqual(self.client.get('/').context['home_background_urls'], ['/media/first.webp'])
+            render.assert_called_once()
+            HomeBackgroundSettings.objects.update_or_create(pk=1, defaults={'enabled': True})
+            self.assertEqual(self.client.get('/').context['home_background_urls'],
+                             ['/media/first.webp', '/media/second.webp'])
+
+    def test_list_queries_stay_bounded_with_related_records(self):
+        period = FundPeriod.objects.first()
+        fund = Fund.objects.create(name='Archive', code='100', period=period)
+        inventory = Inventory.objects.create(fund=fund, number='1', name='Records')
+        case = ArchiveCase.objects.create(inventory=inventory, number='2', title='Case')
+        category = LibraryCategory.objects.create(slug='research', title='Research')
+        album = Album.objects.create(title='Video')
+        for i in range(6):
+            item = FondItem.objects.create(title=f'Item {i}', archive_case=case, period=period)
+            Media.objects.create(album=album, fond_item=item, media_type='video', video_file='film.webm')
+            LibraryItem.objects.create(category=category, title=f'Book {i}', file='book.pdf')
+            StaffMember.objects.create(last_name=f'Name {i}', first_name='First', biography='Life')
+        for path in ('/fond/', '/staff/', '/library/', case.get_absolute_url(), album.get_absolute_url()):
+            with self.subTest(path=path), self.assertNumQueries(4):
+                self.assertEqual(self.client.get(path).status_code, 200)
+        with self.assertNumQueries(6):
+            self.assertContains(self.client.get(item.get_absolute_url()), '1-2')
+        self.assertContains(self.client.get(album.get_absolute_url()), item.get_absolute_url())
+        item.published = False
+        item.save()
+        self.assertNotContains(self.client.get(album.get_absolute_url()), item.get_absolute_url())
 
 
 class EditorTests(TestCase):

@@ -11,7 +11,7 @@ class StaffListView(ListView):
     context_object_name = 'members'
 
     def get_queryset(self):
-        qs = StaffMember.objects.filter(published=True)
+        qs = StaffMember.objects.filter(published=True).defer('biography', 'photo')
         q = self.request.GET.get('q', '')
         letter = self.request.GET.get('letter', '')
         if q:

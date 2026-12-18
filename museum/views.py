@@ -31,9 +31,19 @@ class HomeView(TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['recent_items'] = list(FondItem.objects.filter(published=True).order_by('-created_at')[:6])
+        ctx['recent_items'] = list(FondItem.objects.filter(published=True).only(
+            'title', 'image', 'creation_date_text'
+        ).order_by('-created_at')[:6])
         try:
-            backgrounds = list(HomeBackground.objects.filter(active=True).only('image').order_by('order', '-created_at'))
+            slideshow = HomeBackgroundSettings.objects.first()
+        except DatabaseError:
+            slideshow = None
+
+        try:
+            backgrounds = HomeBackground.objects.filter(active=True).exclude(image='').only('image').order_by('order', '-created_at')
+            if not slideshow or not slideshow.enabled:
+                backgrounds = backgrounds[:1]
+            backgrounds = list(backgrounds)
         except DatabaseError:
             backgrounds = []
 
@@ -41,11 +51,6 @@ class HomeView(TemplateView):
         urls = list(dict.fromkeys(
             url for url in (thumbnail_url(bg.image, HOME_BACKGROUND_SIZE) for bg in backgrounds) if url
         ))
-
-        try:
-            slideshow = HomeBackgroundSettings.objects.first()
-        except DatabaseError:
-            slideshow = None
 
         interval_seconds = slideshow.interval_seconds if slideshow else 8
         slideshow_enabled = bool(slideshow and slideshow.enabled and len(urls) > 1)

@@ -24,14 +24,17 @@
       // before layout so a phone can prioritize strip 1 without forcing it
       // onto a landscape screen. The matching preload also works without JS.
       (() => {
+        // Compare the viewport ratio with the artwork's cumulative height.
+        // Reading innerHeight here forces layout while HTML is still parsing.
         let top = 0;
         for (const image of document.querySelectorAll('.history-page-bg picture img')) {
-          if (top >= window.innerHeight) break;
+          const width = image.getAttribute('width');
+          if (top && !matchMedia(`(aspect-ratio < ${width}/${top})`).matches) break;
           if (image.loading === 'lazy') {
             image.fetchPriority = 'high';
             image.loading = 'eager';
           }
-          top += window.innerWidth * image.getAttribute('height') / image.getAttribute('width');
+          top += Number(image.getAttribute('height'));
         }
       })();
     </script>

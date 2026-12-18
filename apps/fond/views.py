@@ -38,7 +38,11 @@ class CatalogView(ListView):
     # No pagination: the catalog design has no page links, so every item is listed.
 
     def get_queryset(self):
-        qs = FondItem.objects.filter(published=True).select_related('period')
+        # Catalog cards never render the full description or metadata JSON.
+        qs = FondItem.objects.filter(published=True).select_related('period').only(
+            'title', 'inventory_number', 'kp_number', 'pages', 'year',
+            'creation_date_text', 'acquisition_date', 'period__years',
+        )
         q = self.request.GET.get('q', '')
         item_type = self.request.GET.get('type', '')
         period = self.request.GET.get('period', '')
@@ -104,7 +108,9 @@ class FundDetailView(DetailView):
                 case.sheets_count for inventory in inventories for case in inventory.cases.all()
             )
         item_order = ['created_at', 'pk'] if personal_owner else ['period', 'title']
-        ctx['items'] = self.object.items.filter(published=True).select_related('period').order_by(*item_order)
+        ctx['items'] = self.object.items.filter(published=True).select_related('period').defer(
+            'metadata_template'
+        ).order_by(*item_order)
         return ctx
 
 
@@ -112,7 +118,7 @@ class FondItemDetailView(StaffDraftPreviewMixin, DetailView):
     template_name = 'fond/item_detail.html'
     model = FondItem
     context_object_name = 'item'
-    queryset = FondItem.objects.filter(published=True)
+    queryset = FondItem.objects.filter(published=True).select_related('period', 'archive_case__inventory')
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -155,7 +161,7 @@ class CaseDetailView(DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['items'] = self.object.items.filter(published=True)
+        ctx['items'] = self.object.items.filter(published=True).only('archive_case_id', 'title', 'image')
         return ctx
 
 
